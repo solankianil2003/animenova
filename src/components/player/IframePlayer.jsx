@@ -116,8 +116,11 @@ export default function IframePlayer({
       <iframe
         key={`${episodeId}-${servertype}-${serverName}-${iframeSrc}`}
         src={iframeSrc}
+        allow="fullscreen *; autoplay *; encrypted-media *; picture-in-picture *"
         allowFullScreen
-        className={`w-full h-full transition-opacity duration-500 ${
+        webkitallowfullscreen="true"
+        mozallowfullscreen="true"
+        className={`w-full h-full border-0 transition-opacity duration-500 ${
           iframeLoaded ? "opacity-100" : "opacity-0"
         }`}
         onLoad={() => {

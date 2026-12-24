@@ -4,9 +4,9 @@ import {
   faCirclePlay,
   faList,
   faCheck,
+  faMagnifyingGlass,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { useState, useEffect, useRef } from "react";
 import "./Episodelist.css";
 
@@ -16,16 +16,21 @@ function Episodelist({
   currentEpisode,
   totalEpisodes,
 }) {
-  const [activeEpisodeId, setActiveEpisodeId] = useState(currentEpisode);
   const { language } = useLanguage();
   const listContainerRef = useRef(null);
   const activeEpisodeRef = useRef(null);
+  const dropDownRef = useRef(null);
+
   const [showDropDown, setShowDropDown] = useState(false);
   const [selectedRange, setSelectedRange] = useState([1, 100]);
   const [activeRange, setActiveRange] = useState("1-100");
-  const [episodeNum, setEpisodeNum] = useState(currentEpisode);
-  const dropDownRef = useRef(null);
   const [searchedEpisode, setSearchedEpisode] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
+
+  const activeEpisodeObj = episodes?.find(
+    (item) => item?.id.match(/ep=(\d+)/)?.[1] === currentEpisode
+  );
+  const currentEpisodeNum = activeEpisodeObj?.episode_no || null;
 
   const scrollToActiveEpisode = () => {
     if (activeEpisodeRef.current && listContainerRef.current) {
@@ -43,12 +48,10 @@ function Episodelist({
         activeEpisodeHeight / 2;
     }
   };
-  useEffect(() => {
-    setActiveEpisodeId(episodeNum);
-  }, [episodeNum]);
+
   useEffect(() => {
     scrollToActiveEpisode();
-  }, [activeEpisodeId]);
+  }, [currentEpisode, selectedRange]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -62,38 +65,6 @@ function Episodelist({
     };
   }, []);
 
-  function handleChange(e) {
-    const value = e.target.value;
-    if (value.trim() === "") {
-      const newRange = findRangeForEpisode(1);
-      setSelectedRange(newRange);
-      setActiveRange(`${newRange[0]}-${newRange[1]}`);
-      setSearchedEpisode(null);
-    } else if (!value || isNaN(value)) {
-      setSearchedEpisode(null);
-    } else if (
-      !isNaN(value) &&
-      parseInt(value, 10) > totalEpisodes &&
-      episodeNum !== null
-    ) {
-      const newRange = findRangeForEpisode(episodeNum);
-      setSelectedRange(newRange);
-      setActiveRange(`${newRange[0]}-${newRange[1]}`);
-      setSearchedEpisode(null);
-    } else if (!isNaN(value) && value.trim() !== "") {
-      const num = parseInt(value, 10);
-      const foundEpisode = episodes.find((item) => item?.episode_no === num);
-      if (foundEpisode) {
-        const newRange = findRangeForEpisode(num);
-        setSelectedRange(newRange);
-        setActiveRange(`${newRange[0]}-${newRange[1]}`);
-        setSearchedEpisode(foundEpisode?.id);
-      }
-    } else {
-      setSearchedEpisode(null);
-    }
-  }
-
   function findRangeForEpisode(episodeNumber) {
     const step = 100;
     const start = Math.floor((episodeNumber - 1) / step) * step + 1;
@@ -101,200 +72,241 @@ function Episodelist({
     return [start, end];
   }
 
-  function generateRangeOptions(totalEpisodes) {
+  function generateRangeOptions(total) {
     const ranges = [];
     const step = 100;
-
-    for (let i = 0; i < totalEpisodes; i += step) {
+    for (let i = 0; i < total; i += step) {
       const start = i + 1;
-      const end = Math.min(i + step, totalEpisodes);
+      const end = Math.min(i + step, total);
       ranges.push(`${start}-${end}`);
     }
     return ranges;
   }
+
   useEffect(() => {
-    if (currentEpisode && episodeNum) {
-      if (episodeNum < selectedRange[0] || episodeNum > selectedRange[1]) {
-        const newRange = findRangeForEpisode(episodeNum);
+    if (currentEpisodeNum && totalEpisodes > 100) {
+      if (
+        currentEpisodeNum < selectedRange[0] ||
+        currentEpisodeNum > selectedRange[1]
+      ) {
+        const newRange = findRangeForEpisode(currentEpisodeNum);
         setSelectedRange(newRange);
         setActiveRange(`${newRange[0]}-${newRange[1]}`);
       }
     }
-  }, [currentEpisode, totalEpisodes, episodeNum]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentEpisodeNum, totalEpisodes]);
+
+  function handleSearchChange(e) {
+    const value = e.target.value;
+    setSearchInput(value);
+
+    if (value.trim() === "") {
+      if (currentEpisodeNum) {
+        const newRange = findRangeForEpisode(currentEpisodeNum);
+        setSelectedRange(newRange);
+        setActiveRange(`${newRange[0]}-${newRange[1]}`);
+      }
+      setSearchedEpisode(null);
+      return;
+    }
+
+    const num = parseInt(value, 10);
+    if (!isNaN(num)) {
+      const foundEpisode = episodes?.find(
+        (item, idx) => Number(item?.episode_no || idx + 1) === num
+      );
+      if (foundEpisode) {
+        const newRange = findRangeForEpisode(num);
+        setSelectedRange(newRange);
+        setActiveRange(`${newRange[0]}-${newRange[1]}`);
+        setSearchedEpisode(foundEpisode.id);
+        return;
+      }
+    }
+    setSearchedEpisode(null);
+  }
 
   const handleRangeSelect = (range) => {
     const [start, end] = range.split("-").map(Number);
     setSelectedRange([start, end]);
+    setActiveRange(range);
+    setShowDropDown(false);
   };
 
-  useEffect(() => {
-    const activeEpisode = episodes.find(
-      (item) => item?.id.match(/ep=(\d+)/)?.[1] === activeEpisodeId
-    );
-    if (activeEpisode) {
-      setEpisodeNum(activeEpisode?.episode_no);
-    }
-  }, [activeEpisodeId, episodes]);
-
   return (
-    <div className="relative flex flex-col w-full h-full max-[1200px]:max-h-[500px]">
-      <div className="sticky top-0 z-10 flex flex-col gap-y-[5px] justify-start px-3 py-4 bg-[#0D0D15]">
-        <h1 className="text-[13px] font-bold">List of episodes:</h1>
-        {totalEpisodes > 100 && (
-          <div className="w-full flex gap-x-4 items-center max-[1200px]:justify-between">
-            <div className="min-w-fit flex text-[13px]">
-              <div
+    <div className="relative flex flex-col w-full h-full bg-[#14141f] text-white">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-10 flex flex-col gap-2.5 px-3.5 py-3 bg-[#181826] border-b border-white/10">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[13px] font-bold tracking-wide text-white flex items-center gap-2">
+            <span>List of episodes</span>
+            {episodes?.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-semibold text-[#ffe0a6]">
+                {episodes.length}
+              </span>
+            )}
+          </h2>
+          {totalEpisodes > 100 && (
+            <div className="relative" ref={dropDownRef}>
+              <button
+                type="button"
                 onClick={() => setShowDropDown((prev) => !prev)}
-                className="text-white w-fit mt-1 text-[13px] relative cursor-pointer bg-[#0D0D15] flex justify-center items-center"
-                ref={dropDownRef}
+                className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-gray-200 transition"
               >
-                <FontAwesomeIcon icon={faList} />
-                <div className="w-fit flex justify-center items-center gap-x-2 ml-4">
-                  <p className="text-white text-[12px]">
-                    EPS:&nbsp;{selectedRange[0]}-{selectedRange[1]}
-                  </p>
-                  <FontAwesomeIcon
-                    icon={faAngleDown}
-                    className="mt-[2px] text-[10px]"
-                  />
-                </div>
-                {showDropDown && (
-                  <div className="absolute flex flex-col top-full mt-[10px] left-0 z-30 bg-white w-[150px] max-h-[200px] overflow-y-auto rounded-l-[8px]">
-                    {generateRangeOptions(totalEpisodes).map((item, index) => (
-                      <div
-                        key={index}
-                        onClick={() => {
-                          handleRangeSelect(item);
-                          setActiveRange(item);
-                        }}
-                        className={`hover:bg-gray-200 cursor-pointer text-black ${
-                          item === activeRange ? "bg-[#EFF0F4]" : ""
-                        }`}
-                      >
-                        <p className="font-semibold text-[12px] p-3 flex justify-between items-center">
-                          EPS:&nbsp;{item}
-                          {item === activeRange ? (
-                            <FontAwesomeIcon icon={faCheck} />
-                          ) : null}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="border-[1px] border-[#ffffff34] rounded-sm py-[4px] px-[8px] flex items-center gap-x-[10px]">
-              <FontAwesomeIcon
-                icon={faMagnifyingGlass}
-                className="text-[11px]"
-              />
-              <input
-                type="text"
-                className="w-full bg-transparent focus:outline-none rounded-sm text-[13px] font-bold placeholder:text-[12px] placeholder:font-medium"
-                placeholder="Number of Ep"
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-      <div ref={listContainerRef} className="w-full h-full overflow-y-auto">
-        <div
-          className={`${
-            totalEpisodes > 30
-              ? "p-3 grid grid-cols-5 gap-1 max-[1200px]:grid-cols-12 max-[860px]:grid-cols-10 max-[575px]:grid-cols-8 max-[478px]:grid-cols-6 max-[350px]:grid-cols-5"
-              : ""
-          }`}
-        >
-          {totalEpisodes > 30
-            ? episodes
-                .slice(selectedRange[0] - 1, selectedRange[1])
-                .map((item, index) => {
-                  const episodeNumber = item?.id.match(/ep=(\d+)/)?.[1];
-                  const isActive =
-                    activeEpisodeId === episodeNumber ||
-                    currentEpisode === episodeNumber;
-                  const isSearched = searchedEpisode === item?.id;
-
-                  return (
-                    <div
-                      key={item?.id}
-                      ref={isActive ? activeEpisodeRef : null}
-                      className={`flex items-center justify-center rounded-[3px] h-[30px] text-[13.5px] font-medium cursor-pointer group ${
-                        item?.filler
-                          ? isActive
-                            ? "bg-[#ffbade]"
-                            : "bg-gradient-to-r from-[#5a4944] to-[#645a4b]"
-                          : ""
-                      } md:hover:bg-[#67686F] 
-                          md:hover:text-white
-                       ${
-                         isActive
-                           ? "bg-[#ffbade] text-black"
-                           : "bg-[#35373D] text-gray-400"
-                       } ${isSearched ? "glow-animation" : ""} `}
-                      onClick={() => {
-                        if (episodeNumber) {
-                          onEpisodeClick(episodeNumber);
-                          setActiveEpisodeId(episodeNumber);
-                          setSearchedEpisode(null);
-                        }
-                      }}
+                <FontAwesomeIcon icon={faList} className="text-[#ffe0a6]" />
+                <span>
+                  {selectedRange[0]}-{selectedRange[1]}
+                </span>
+                <FontAwesomeIcon icon={faAngleDown} className="text-[10px]" />
+              </button>
+              {showDropDown && (
+                <div className="absolute right-0 top-full mt-1.5 z-30 bg-[#1e1e2e] border border-white/15 w-[140px] max-h-[220px] overflow-y-auto rounded-lg shadow-xl">
+                  {generateRangeOptions(totalEpisodes).map((item, index) => (
+                    <button
+                      type="button"
+                      key={index}
+                      onClick={() => handleRangeSelect(item)}
+                      className={`w-full text-left px-3 py-2 text-[12px] font-medium flex justify-between items-center transition ${
+                        item === activeRange
+                          ? "bg-[#ffe0a6] text-black font-bold"
+                          : "text-gray-200 hover:bg-white/10"
+                      }`}
                     >
-                      <span
-                        className={`${
-                          item?.filler
-                            ? "text-white md:group-hover:text-[#ffbade]"
-                            : ""
-                        }`}
-                      >
-                        {index + selectedRange[0]}
-                      </span>
-                    </div>
-                  );
-                })
-            : episodes?.map((item, index) => {
+                      <span>EPS: {item}</span>
+                      {item === activeRange && <FontAwesomeIcon icon={faCheck} />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Always-available Find num search bar */}
+        <div className="flex items-center gap-2 bg-[#0e0e16] border border-white/10 focus-within:border-[#ffe0a6]/60 rounded-lg px-2.5 py-1.5 transition">
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            className="text-[11px] text-gray-400"
+          />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={handleSearchChange}
+            placeholder="Find ep number..."
+            className="w-full bg-transparent focus:outline-none text-[12px] text-white placeholder:text-gray-500"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput("");
+                setSearchedEpisode(null);
+              }}
+              className="text-gray-400 hover:text-white text-xs font-bold px-1"
+              aria-label="Clear episode search"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Episode List / Grid */}
+      <div
+        ref={listContainerRef}
+        className="flex-1 w-full overflow-y-auto min-h-0"
+      >
+        {totalEpisodes > 30 ? (
+          <div className="p-3 grid grid-cols-5 gap-1.5 max-[1279px]:grid-cols-10 max-[860px]:grid-cols-8 max-[575px]:grid-cols-6 max-[400px]:grid-cols-5">
+            {episodes
+              .slice(selectedRange[0] - 1, selectedRange[1])
+              .map((item, index) => {
                 const episodeNumber = item?.id.match(/ep=(\d+)/)?.[1];
-                const isActive =
-                  activeEpisodeId === episodeNumber ||
-                  currentEpisode === episodeNumber;
+                const isActive = currentEpisode === episodeNumber;
                 const isSearched = searchedEpisode === item?.id;
+                const epLabel = item?.episode_no || index + selectedRange[0];
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={item?.id}
                     ref={isActive ? activeEpisodeRef : null}
-                    className={`w-full pl-5 pr-2 py-3 flex items-center justify-start gap-x-8 cursor-pointer ${
-                      (index + 1) % 2 && !isActive
-                        ? "bg-[#201F2D] text-gray-400"
-                        : "bg-none"
-                    } group md:hover:bg-[#2B2A42] ${
-                      isActive ? "text-[#ffbade] bg-[#2B2A42]" : ""
-                    } ${isSearched ? "glow-animation" : ""}`}
+                    title={
+                      language === "EN" ? item?.title : item?.japanese_title
+                    }
+                    className={`flex items-center justify-center rounded-md h-[34px] text-[12px] font-semibold transition border ${
+                      isActive
+                        ? "bg-[#ffe0a6] text-black border-[#ffe0a6] font-bold shadow-sm"
+                        : item?.filler
+                        ? "bg-[#4f3b36] text-amber-200 border-amber-400/20 hover:bg-[#664b44]"
+                        : "bg-[#222233] text-gray-300 border-white/5 hover:bg-[#2d2d44] hover:text-white"
+                    } ${isSearched ? "glow-animation ring-2 ring-[#ffe0a6]" : ""}`}
                     onClick={() => {
                       if (episodeNumber) {
                         onEpisodeClick(episodeNumber);
-                        setActiveEpisodeId(episodeNumber);
                         setSearchedEpisode(null);
                       }
                     }}
                   >
-                    <p className="text-[14px] font-medium">{index + 1}</p>
-                    <div className="w-full flex items-center justify-between gap-x-[5px]">
-                      <h1 className="line-clamp-1 text-[15px] font-light group-hover:text-[#ffbade]">
-                        {language === "EN" ? item?.title : item?.japanese_title}
-                      </h1>
-                      {isActive && (
-                        <FontAwesomeIcon
-                          icon={faCirclePlay}
-                          className="w-[20px] h-[20px] text-[#ffbade]"
-                        />
-                      )}
-                    </div>
-                  </div>
+                    {epLabel}
+                  </button>
                 );
               })}
-        </div>
+          </div>
+        ) : (
+          <div className="flex flex-col divide-y divide-white/5">
+            {episodes?.map((item, index) => {
+              const episodeNumber = item?.id.match(/ep=(\d+)/)?.[1];
+              const isActive = currentEpisode === episodeNumber;
+              const isSearched = searchedEpisode === item?.id;
+              const epTitle =
+                language === "EN" ? item?.title : item?.japanese_title;
+
+              return (
+                <button
+                  type="button"
+                  key={item?.id}
+                  ref={isActive ? activeEpisodeRef : null}
+                  onClick={() => {
+                    if (episodeNumber) {
+                      onEpisodeClick(episodeNumber);
+                      setSearchedEpisode(null);
+                    }
+                  }}
+                  className={`w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition group ${
+                    isActive
+                      ? "bg-[#ffe0a6]/15 border-l-2 border-[#ffe0a6] text-[#ffe0a6]"
+                      : index % 2 === 0
+                      ? "bg-[#14141f] text-gray-300 hover:bg-white/5 hover:text-white"
+                      : "bg-[#181825] text-gray-300 hover:bg-white/5 hover:text-white"
+                  } ${
+                    isSearched
+                      ? "ring-2 ring-inset ring-[#ffe0a6] bg-[#ffe0a6]/20 text-white"
+                      : ""
+                  }`}
+                >
+                  <span
+                    className={`min-w-[26px] text-[12px] font-bold tabular-nums ${
+                      isActive ? "text-[#ffe0a6]" : "text-gray-400"
+                    }`}
+                  >
+                    {String(item?.episode_no || index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="flex-1 text-[13px] font-medium line-clamp-1">
+                    {epTitle || `Episode ${index + 1}`}
+                  </span>
+                  {isActive && (
+                    <FontAwesomeIcon
+                      icon={faCirclePlay}
+                      className="text-[15px] text-[#ffe0a6] shrink-0"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

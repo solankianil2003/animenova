@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 function Genre({ data }) {
   const colors = [
     "#A4B389",
-    "#FFBADE",
+    "#ffe0a6",
     "#935C5F",
     "#AD92BC",
     "#ABCCD8",
@@ -20,7 +20,7 @@ function Genre({ data }) {
 
   return (
     <div className="flex flex-col w-full">
-      <h1 className="font-bold text-2xl text-[#ffbade]">Genres</h1>
+      <h1 className="font-bold text-2xl text-[#ffe0a6]">Genres</h1>
       <div className="bg-[#373646] py-6 px-4 mt-6 max-[478px]:bg-transparent max-[478px]:px-0">
         <div className="grid grid-cols-3 grid-rows-2 gap-x-4 gap-y-3 w-full max-[478px]:flex max-[478px]:flex-wrap max-[478px]:gap-2">
           {data &&
@@ -40,12 +40,14 @@ function Genre({ data }) {
               );
             })}
         </div>
-        <button
-          className="w-full bg-[#555462d3] py-3 mt-4 hover:bg-[#555462] rounded-md font-bold transform transition-all ease-out"
-          onClick={toggleGenres}
-        >
-          {showAll ? "Show less" : "Show more"}
-        </button>
+        {data && data.length > 24 && (
+          <button
+            className="w-full bg-[#555462d3] py-3 mt-4 hover:bg-[#555462] rounded-md font-bold transform transition-all ease-out"
+            onClick={toggleGenres}
+          >
+            {showAll ? "Show less" : "Show more"}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ const Trending = ({ trending }) => {
   const navigate = useNavigate();
   return (
     <div className="mt-6 max-[1200px]:px-4 max-md:px-0">
-      <h1 className="text-[#ffbade] text-2xl font-bold max-md:pl-4">
+      <h1 className="text-[#ffe0a6] text-2xl font-bold max-md:pl-4">
         Trending
       </h1>
       <div className="pr-[60px] relative mx-auto overflow-hidden z-[1] mt-6 max-[759px]:pr-0">
@@ -46,11 +46,11 @@ const Trending = ({ trending }) => {
                     </div>
                   </div>
                   <Link
-                    to={`/${item.id}`}
+                    to={`/detail/${item.id}`}
                     className="inline-block bg-[#2a2c31] absolute w-auto left-[40px] right-0 top-0 bottom-0 max-[575px]:left-0 max-[575px]:top-0 max-[575px]:bottom-0"
                   >
                     <img
-                      src={`https://wsrv.nl/?url=${item.poster}`}
+                      src={item.poster || "/404.png"}
                       alt={item.title}
                       className="block w-full h-full object-cover hover:cursor-pointer"
                       title={item.title}
@@ -61,10 +61,10 @@ const Trending = ({ trending }) => {
             ))}
         </Swiper>
         <div className="absolute top-0 right-0 bottom-0 w-[45px] flex flex-col space-y-2 max-[759px]:hidden">
-          <div className="btn-next bg-[#383747] h-[50%] flex justify-center items-center rounded-[8px] cursor-pointer transition-all duration-300 ease-out hover:bg-[#ffbade] hover:text-[#383747]">
+          <div className="btn-next bg-[#383747] h-[50%] flex justify-center items-center rounded-[8px] cursor-pointer transition-all duration-300 ease-out hover:bg-[#ffe0a6] hover:text-[#383747]">
             <FaChevronRight />
           </div>
-          <div className="btn-prev bg-[#383747] h-[50%] flex justify-center items-center rounded-[8px] cursor-pointer transition-all duration-300 ease-out hover:bg-[#ffbade] hover:text-[#383747]">
+          <div className="btn-prev bg-[#383747] h-[50%] flex justify-center items-center rounded-[8px] cursor-pointer transition-all duration-300 ease-out hover:bg-[#ffe0a6] hover:text-[#383747]">
             <FaChevronLeft />
           </div>
         </div>

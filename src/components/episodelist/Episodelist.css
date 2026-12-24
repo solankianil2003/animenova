@@ -1,12 +1,12 @@
 @keyframes glow {
   0% {
-    box-shadow: 0 0 7px #ffbade;
+    box-shadow: 0 0 7px #ffe0a6;
   }
   50% {
-    box-shadow: 0 0 20px #ffbade;
+    box-shadow: 0 0 20px #ffe0a6;
   }
   100% {
-    box-shadow: 0 0 7px #ffbade;
+    box-shadow: 0 0 7px #ffe0a6;
   }
 }
 

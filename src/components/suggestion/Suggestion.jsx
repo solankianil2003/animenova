@@ -44,7 +44,7 @@ function Suggestion({ keyword, className }) {
         <div className="w-full flex flex-col pt-2 overflow-y-auto">
           {suggestion.map((item, index) => (
             <Link
-              to={`/${item.id}`}
+              to={`/detail/${item.id}`}
               key={index}
               className="group py-2 flex items-start gap-x-3 hover:bg-[#3c3a5e] cursor-pointer px-[10px]"
               style={{
@@ -55,7 +55,7 @@ function Suggestion({ keyword, className }) {
               }}
             >
               <img
-                src={`https://wsrv.nl/?url=${item.poster}`}
+                src={item.poster || "/404.png"}
                 className="w-[50px] h-[75px] flex-shrink-0 object-cover"
                 alt=""
                 onError={(e) => {
@@ -64,7 +64,7 @@ function Suggestion({ keyword, className }) {
               />
               <div className="flex flex-col gap-y-[2px]">
                 {item?.title && (
-                  <h1 className="line-clamp-1 leading-5 font-bold text-[15px] group-hover:text-[#ffbade]">
+                  <h1 className="line-clamp-1 leading-5 font-bold text-[15px] group-hover:text-[#ffe0a6]">
                     {item.title || "N/A"}
                   </h1>
                 )}
@@ -79,7 +79,7 @@ function Suggestion({ keyword, className }) {
                       {item.releaseDate || "N/A"}
                     </p>
                     <span className="dot"></span>
-                    <p className="leading-5 text-[13px] font-medium group-hover:text-[#ffbade]">
+                    <p className="leading-5 text-[13px] font-medium group-hover:text-[#ffe0a6]">
                       {item.showType || "N/A"}
                     </p>
                     <span className="dot"></span>
@@ -93,7 +93,7 @@ function Suggestion({ keyword, className }) {
           ))}
           {!loading && hasFetched && (
             <Link
-              className="w-full flex py-4 justify-center items-center bg-[#ffbade]"
+              className="w-full flex py-4 justify-center items-center bg-[#ffe0a6]"
               to={`/search?keyword=${encodeURIComponent(keyword)}`}
             >
               <div className="flex w-fit items-center gap-x-2">

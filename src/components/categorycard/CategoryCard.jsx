@@ -36,17 +36,8 @@ const CategoryCard = React.memo(
     });
 
     const getItemsToRender = useCallback(() => {
-      if (categoryPage) {
-        const firstRow =
-          window.innerWidth > 758 && data.length > 4 ? data.slice(0, 4) : [];
-        const remainingItems =
-          window.innerWidth > 758 && data.length > 4
-            ? data.slice(4)
-            : data.slice(0);
-        return { firstRow, remainingItems };
-      }
       return { firstRow: [], remainingItems: data.slice(0) };
-    }, [categoryPage, data]);
+    }, [data]);
 
     useEffect(() => {
       const handleResize = () => {
@@ -88,7 +79,7 @@ const CategoryCard = React.memo(
     return (
       <div className={`w-full ${className}`}>
         <div className="flex items-center justify-between">
-          <h1 className="font-bold text-2xl text-[#ffbade] max-[478px]:text-[18px] capitalize">
+          <h1 className="font-bold text-2xl text-[#ffe0a6] max-[478px]:text-[18px] capitalize">
             {label}
           </h1>
           {showViewMore && (
@@ -96,10 +87,10 @@ const CategoryCard = React.memo(
               to={`/${path}`}
               className="flex w-fit items-baseline h-fit rounded-3xl gap-x-1 group"
             >
-              <p className="text-white text-[12px] font-semibold h-fit leading-0 group-hover:text-[#ffbade] transition-all ease-out">
+              <p className="text-white text-[12px] font-semibold h-fit leading-0 group-hover:text-[#ffe0a6] transition-all ease-out">
                 View more
               </p>
-              <FaChevronRight className="text-white text-[10px] group-hover:text-[#ffbade] transition-all ease-out" />
+              <FaChevronRight className="text-white text-[10px] group-hover:text-[#ffe0a6] transition-all ease-out" />
             </Link>
           )}
         </div>
@@ -124,8 +115,9 @@ const CategoryCard = React.memo(
                     onClick={() =>
                       navigate(
                         `${
-                          path === "top-upcoming"
-                            ? `/${item.id}`
+                          path === "top-upcoming" ||
+                          (!item.tvInfo?.sub && !item.tvInfo?.dub)
+                            ? `/detail/${item.id}`
                             : `/watch/${item.id}`
                         }`
                       )
@@ -143,7 +135,7 @@ const CategoryCard = React.memo(
                     <div className="overlay"></div>
                     <div className="overflow-hidden">
                       <img
-                        src={`https://wsrv.nl/?url=${item.poster}`}
+                        src={item.poster || "/404.png"}
                         alt={item.title}
                         className={`w-full h-[320px] object-cover max-[1200px]:h-[35vw] max-[758px]:h-[45vw] max-[478px]:h-[60vw] group-hover:blur-[7px] transform transition-all duration-300 ease-in-out ultra-wide:h-[400px] ${cardStyle}`}
                       />
@@ -199,8 +191,8 @@ const CategoryCard = React.memo(
                       )}
                   </div>
                   <Link
-                    to={`/${item.id}`}
-                    className="text-white font-semibold mt-1 item-title hover:text-[#FFBADE] hover:cursor-pointer line-clamp-1"
+                    to={`/detail/${item.id}`}
+                    className="text-white font-semibold mt-1 item-title hover:text-[#ffe0a6] hover:cursor-pointer line-clamp-1"
                   >
                     {language === "EN" ? item.title : item.japanese_title}
                   </Link>
@@ -211,16 +203,17 @@ const CategoryCard = React.memo(
                   )}
                   <div className="flex items-center gap-x-2 w-full mt-2 overflow-hidden">
                     <div className="text-gray-400 text-[14px] text-nowrap overflow-hidden text-ellipsis">
-                      {item.tvInfo.showType.split(" ").shift()}
+                      {(item.tvInfo?.showType || "TV").split(" ").shift()}
                     </div>
                     <div className="dot"></div>
                     <div className="text-gray-400 text-[14px] text-nowrap overflow-hidden text-ellipsis">
-                      {item.tvInfo?.duration === "m" ||
-                      item.tvInfo?.duration === "?" ||
-                      item.duration === "m" ||
-                      item.duration === "?"
-                        ? "N/A"
-                        : item.tvInfo?.duration || item.duration || "N/A"}
+                      {item.tvInfo?.duration &&
+                      !["m", "?", "N/A"].includes(item.tvInfo.duration)
+                        ? item.tvInfo.duration
+                        : item.duration &&
+                          !["m", "?", "N/A"].includes(item.duration)
+                        ? item.duration
+                        : item.tvInfo?.releaseDate || "HD"}
                     </div>
                   </div>
                 </div>
@@ -241,7 +234,7 @@ const CategoryCard = React.memo(
                     navigate(
                       `${
                         path === "top-upcoming"
-                          ? `/${item.id}`
+                          ? `/detail/${item.id}`
                           : `/watch/${item.id}`
                       }`
                     )
@@ -258,7 +251,7 @@ const CategoryCard = React.memo(
                   <div className="overlay"></div>
                   <div className="overflow-hidden">
                     <img
-                      src={`https://wsrv.nl/?url=${item.poster}`}
+                      src={item.poster || "/404.png"}
                       alt={item.title}
                       className={`w-full h-[250px] object-cover max-[1200px]:h-[35vw] max-[758px]:h-[45vw] max-[478px]:h-[60vw] ${cardStyle} group-hover:blur-[7px] transform transition-all duration-300 ease-in-out `}
                     />
@@ -307,23 +300,24 @@ const CategoryCard = React.memo(
                     )}
                 </div>
                 <Link
-                  to={`/${item.id}`}
-                  className="text-white font-semibold mt-1 item-title hover:text-[#FFBADE] hover:cursor-pointer line-clamp-1"
+                  to={`/detail/${item.id}`}
+                  className="text-white font-semibold mt-1 item-title hover:text-[#ffe0a6] hover:cursor-pointer line-clamp-1"
                 >
                   {language === "EN" ? item.title : item.japanese_title}
                 </Link>
                 <div className="flex items-center gap-x-2 w-full mt-2 overflow-hidden">
                   <div className="text-gray-400 text-[14px] text-nowrap overflow-hidden text-ellipsis">
-                    {item.tvInfo.showType.split(" ").shift()}
+                    {(item.tvInfo?.showType || "TV").split(" ").shift()}
                   </div>
                   <div className="dot"></div>
                   <div className="text-gray-400 text-[14px] text-nowrap overflow-hidden text-ellipsis">
-                    {item.tvInfo?.duration === "m" ||
-                    item.tvInfo?.duration === "?" ||
-                    item.duration === "m" ||
-                    item.duration === "?"
-                      ? "N/A"
-                      : item.tvInfo?.duration || item.duration || "N/A"}
+                    {item.tvInfo?.duration &&
+                    !["m", "?", "N/A"].includes(item.tvInfo.duration)
+                      ? item.tvInfo.duration
+                      : item.duration &&
+                        !["m", "?", "N/A"].includes(item.duration)
+                      ? item.duration
+                      : item.tvInfo?.releaseDate || "HD"}
                   </div>
                 </div>
               </div>

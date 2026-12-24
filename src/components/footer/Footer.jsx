@@ -1,57 +1,132 @@
 import logoTitle from "@/src/config/logoTitle.js";
 import website_name from "@/src/config/website.js";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTelegramPlane } from "@fortawesome/free-brands-svg-icons";
+import { faCalendarDays, faFilter, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
+
+const AZ_ITEMS = [
+  "All",
+  "#",
+  "0-9",
+  ...Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)),
+];
 
 function Footer() {
   return (
-    <footer className="flex flex-col w-full mt-[100px] px-4 max-[500px]:px-0">
-      <div
-        style={{ borderBottom: "1px solid rgba(255, 255, 255, .075)" }}
-        className="w-full text-left max-[500px]:hidden"
-      >
-        <img
-          src="https://i.postimg.cc/SsKY6Y9f/2H76i57.png"
-          alt={logoTitle}
-          className="w-[200px] h-[100px]"
-        />
-      </div>
-      <div className="flex py-5 flex-col w-full space-y-4 max-md:items-center max-[500px]:bg-[#373646]">
-        <div className="flex w-fit items-center space-x-6 max-[500px]:hidden">
-          <p className="text-2xl font-bold max-md:text-lg">A-Z LIST</p>
-          <p
-            style={{ borderLeft: "1px solid rgba(255, 255, 255, 0.6)" }}
-            className="text-md font-semibold pl-6"
-          >
-            Searching anime order by alphabet name A to Z
-          </p>
+    <footer className="relative w-full mt-16 border-t border-white/10 bg-[#0b0c14] text-white overflow-hidden">
+      {/* Anime Character Background Banner */}
+      <img
+        src="/footer-banner.jpg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-right opacity-40 sm:opacity-50 pointer-events-none select-none"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0b0c14] via-[#0b0c14]/90 to-[#0b0c14]/45 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-transparent to-[#0b0c14]/85 pointer-events-none" />
+
+      <div className="relative z-10 max-w-[1680px] mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-6">
+        {/* A-Z List */}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="text-lg sm:text-xl font-bold tracking-wide text-[#ffe0a6]">
+              A-Z LIST
+            </p>
+            <span className="hidden sm:inline-block h-4 w-[1px] bg-white/25" />
+            <p className="text-xs sm:text-sm text-gray-300 font-medium">
+              Searching anime order by alphabet name A to Z
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+            {AZ_ITEMS.map((item) => (
+              <Link
+                key={item}
+                to={`/az-list/${
+                  item === "All" ? "" : item === "#" ? "other" : item
+                }`}
+                className="px-2.5 py-1 rounded-md text-xs sm:text-[13px] font-bold bg-[#1a1c29]/90 border border-white/10 text-gray-200 hover:bg-[#ffe0a6] hover:text-black hover:border-[#ffe0a6] transition"
+              >
+                {item}
+              </Link>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-x-[7px] flex-wrap justify-start gap-y-2 max-md:justify-start max-[500px]:hidden">
-          {[
-            "All",
-            "#",
-            "0-9",
-            ...Array.from({ length: 26 }, (_, i) =>
-              String.fromCharCode(65 + i)
-            ),
-          ].map((item, index) => (
-            <Link
-              to={`az-list/${item === "All" ? "" : item}`}
-              key={index}
-              className="text-lg bg-[#373646] px-2 rounded-md font-bold hover:text-black hover:bg-[#FFBADE] hover:cursor-pointer transition-all ease-out"
-            >
-              {item}
+
+        {/* Brand & Quick Links */}
+        <div className="pt-6 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/home" className="shrink-0">
+              <img
+                src="https://res.cloudinary.com/dvsposgjc/image/upload/v1738498794/cwbpwul5g65igexhypj9.webp"
+                alt={logoTitle}
+                className="w-[160px] sm:w-[185px] h-auto object-contain"
+              />
             </Link>
-          ))}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="https://t.me"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0088cc]/20 hover:bg-[#0088cc] border border-[#0088cc]/40 text-xs font-semibold text-sky-200 hover:text-white transition"
+              >
+                <FontAwesomeIcon icon={faTelegramPlane} />
+                <span>Join Telegram</span>
+              </a>
+              <Link
+                to="/watch2gether"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-[#ffe0a6] border border-white/10 text-xs font-semibold text-gray-200 hover:text-black transition"
+              >
+                <FontAwesomeIcon icon={faUsers} />
+                <span>Watch2Gether</span>
+              </Link>
+              <Link
+                to="/schedule"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-[#ffe0a6] border border-white/10 text-xs font-semibold text-gray-200 hover:text-black transition"
+              >
+                <FontAwesomeIcon icon={faCalendarDays} />
+                <span>Schedule</span>
+              </Link>
+              <Link
+                to="/filter"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-[#ffe0a6] border border-white/10 text-xs font-semibold text-gray-200 hover:text-black transition"
+              >
+                <FontAwesomeIcon icon={faFilter} />
+                <span>Filter</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-[13px] font-medium text-gray-300">
+            <Link to="/home" className="hover:text-[#ffe0a6] transition">
+              Home
+            </Link>
+            <Link to="/top-airing" className="hover:text-[#ffe0a6] transition">
+              Top Airing
+            </Link>
+            <Link to="/most-popular" className="hover:text-[#ffe0a6] transition">
+              Most Popular
+            </Link>
+            <Link to="/movie" className="hover:text-[#ffe0a6] transition">
+              Movies
+            </Link>
+            <Link to="/tv" className="hover:text-[#ffe0a6] transition">
+              TV Series
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col w-full text-left space-y-2 pt-4 max-md:items-center max-[470px]:px-[5px]">
-          <p className="text-[#9B9BA3] text-[16px] max-md:text-center max-md:text-[12px]">
+
+        {/* Disclaimer & Copyright */}
+        <div className="flex flex-col gap-1.5 text-xs sm:text-[13px] text-gray-400 max-w-3xl leading-relaxed">
+          <p>
             {website_name} does not host any files, it merely pulls streams from
             3rd party services. Legal issues should be taken up with the file
             hosts and providers. {website_name} is not responsible for any media
             files shown by the video providers.
           </p>
-          <p className="text-[#9B9BA3] max-md:text-[14px]">
-            © {website_name}. All rights reserved.
+          <p className="text-gray-500 font-medium">
+            © {new Date().getFullYear()} {website_name}. All rights reserved.
           </p>
         </div>
       </div>

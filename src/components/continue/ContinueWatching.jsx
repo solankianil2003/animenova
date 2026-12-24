@@ -40,8 +40,8 @@ const ContinueWatching = () => {
     <div className="mt-6 max-[1200px]:px-6 max-md:px-0">
       <div className="flex items-center justify-between max-md:pl-4">
         <div className="flex items-center gap-x-2 justify-center">
-          <FaHistory className="text-[#ffbade]" />
-          <h1 className="text-[#ffbade] text-2xl font-bold max-[450px]:text-xl max-[450px]:mb-1 max-[350px]:text-lg">
+          <FaHistory className="text-[#ffe0a6]" />
+          <h1 className="text-[#ffe0a6] text-2xl font-bold max-[450px]:text-xl max-[450px]:mb-1 max-[350px]:text-lg">
             Continue Watching
           </h1>
         </div>
@@ -89,11 +89,11 @@ const ContinueWatching = () => {
                 </button>
 
                 <Link
-                  to={`/playing/${item?.id}?ep=${item.episodeId}`}
+                  to={`/watch/${item?.id}?ep=${item.episodeId}`}
                   className="inline-block bg-[#2a2c31] absolute left-0 top-0 w-full h-full group"
                 >
                   <img
-                    src={`https://wsrv.nl/?url=${item?.poster}`}
+                    src={item?.poster || "/404.png"}
                     alt={item?.title}
                     className="block w-full h-full object-cover transition-all duration-300 ease-in-out group-hover:blur-[4px]"
                     title={item?.title}

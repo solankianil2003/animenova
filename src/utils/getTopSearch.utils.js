@@ -1,31 +1,38 @@
-import axios from "axios";
+import { buildSlugId, fetchAnikotoCatalog } from "./anikotoSeries.utils";
 
 const getTopSearch = async () => {
   try {
-    let workerUrls = import.meta.env.VITE_WORKER_URL?.split(",");
-    let baseUrl = workerUrls?.length
-      ? workerUrls[Math.floor(Math.random() * workerUrls.length)]
-      : import.meta.env.VITE_API_URL;
-    const storedData = localStorage.getItem("topSearch");
+    const storedData = localStorage.getItem("anikotoTopSearch");
     if (storedData) {
       const { data, timestamp } = JSON.parse(storedData);
-      if (Date.now() - timestamp <= 7 * 24 * 60 * 60 * 1000) {
+      if (
+        Array.isArray(data) &&
+        data.length > 0 &&
+        Date.now() - timestamp <= 24 * 60 * 60 * 1000
+      ) {
         return data;
       }
     }
-    const { data } = await axios.get(`${baseUrl}/top-search`);
-    const results = data?.results || [];
-    if (results.length) {
+
+    const catalog = await fetchAnikotoCatalog();
+    const results = [...catalog]
+      .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0))
+      .slice(0, 10)
+      .map((item) => ({
+        title: item.title || item.alternative || "Unknown",
+        link: `/detail/${buildSlugId(item)}`,
+      }));
+
+    if (results.length > 0) {
       localStorage.setItem(
-        "topSearch",
+        "anikotoTopSearch",
         JSON.stringify({ data: results, timestamp: Date.now() })
       );
-      return results;
     }
-    return [];
+    return results;
   } catch (error) {
     console.error("Error fetching top search data:", error);
-    return null;
+    return [];
   }
 };
 

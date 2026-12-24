@@ -2,12 +2,25 @@ import { useState, useEffect } from "react";
 import logoTitle from "@/src/config/logoTitle";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faAt,
   faBars,
-  faFilm,
+  faBell,
+  faBookmark,
+  faCalendarAlt,
+  faCog,
+  faFileImport,
+  faFilter,
+  faHistory,
   faRandom,
-  faStar,
+  faSignInAlt,
+  faSignOutAlt,
+  faSyncAlt,
+  faUser,
+  faUserFriends,
+  faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import { useLanguage } from "@/src/context/LanguageContext";
+import { useAuth } from "@/src/context/AuthContext";
 import { Link, useLocation } from "react-router-dom";
 import Sidebar from "../sidebar/Sidebar";
 import { SearchProvider } from "@/src/context/SearchContext";
@@ -15,9 +28,22 @@ import WebSearch from "../searchbar/WebSearch";
 import MobileSearch from "../searchbar/MobileSearch";
 import { FaTelegramPlane } from "react-icons/fa";
 
+const NAV_ITEMS = [
+  { icon: faRandom, label: "Random", path: "/random" },
+  { icon: faFilter, label: "Filter", path: "/filter" },
+  { icon: faCalendarAlt, label: "Schedule", path: "/schedule" },
+  { icon: faBookmark, label: "Watchlist", path: "/watchlist" },
+  { icon: faUsers, label: "Watch2gether", path: "/watch2gether" },
+];
+
 function Navbar() {
   const location = useLocation();
   const { language, toggleLanguage } = useLanguage();
+  const { user, notifications, markNotificationsRead, logout, openAuthModal } =
+    useAuth();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const unreadCount = (notifications || []).filter((n) => !n.read).length;
   const [isNotHomePage, setIsNotHomePage] = useState(
     location.pathname !== "/" && location.pathname !== "/home"
   );
@@ -26,7 +52,7 @@ function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 0);
+      setIsScrolled(window.scrollY > 10);
     };
     window.addEventListener("scroll", handleScroll);
     return () => {
@@ -34,18 +60,12 @@ function Navbar() {
     };
   }, []);
 
-  const handleHamburgerClick = () => {
-    setIsSidebarOpen(true);
-  };
-
-  const handleCloseSidebar = () => {
-    setIsSidebarOpen(false);
-  };
   const handleRandomClick = () => {
     if (location.pathname === "/random") {
       window.location.reload();
     }
   };
+
   useEffect(() => {
     setIsNotHomePage(
       location.pathname !== "/" && location.pathname !== "/home"
@@ -55,91 +75,277 @@ function Navbar() {
   return (
     <SearchProvider>
       <nav
-        className={`fixed top-0 left-0 w-full h-16 z-[1000000] flex p-4 py-8 items-center justify-between transition-all duration-300 ease-in-out ${
-          isNotHomePage ? "bg-[#201F31]" : "bg-opacity-0"
-        } ${
-          isScrolled ? "bg-[#2D2B44] bg-opacity-90 backdrop-blur-md" : ""
-        } max-[600px]:h-fit max-[600px]:flex-col max-[1200px]:bg-opacity-100 max-[600px]:py-2`}
+        className={`fixed top-0 left-0 w-full z-[1000000] px-5 py-3 max-[600px]:px-3 max-[600px]:py-2.5 transition-all duration-300 ease-in-out ${
+          isNotHomePage || isScrolled
+            ? "bg-[#141622]/90 backdrop-blur-xl border-b border-white/10 shadow-lg"
+            : "bg-gradient-to-b from-[#0c0d14]/90 to-transparent"
+        } max-[600px]:bg-[#141622]/95`}
       >
-        <div className="flex gap-x-6 items-center w-fit max-lg:w-full max-lg:justify-between">
-          <div className="flex gap-x-6 items-center w-fit">
-            <FontAwesomeIcon
-              icon={faBars}
-              className="text-2xl text-white mt-1 cursor-pointer"
-              onClick={handleHamburgerClick}
-            />
-            <Link
-              to="/"
-              className="text-4xl font-bold max-[575px]:text-3xl cursor-pointer"
+        <div className="mx-auto flex w-full max-w-[2048px] items-center justify-between gap-4 min-w-0 max-[600px]:gap-2">
+          {/* Menu + Logo */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open menu"
+              className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white hover:text-[#ffe0a6] transition cursor-pointer"
             >
-              {logoTitle.slice(0, 3)}
-              <span className="text-[#FFBADE]">{logoTitle.slice(3, 4)}</span>
-              {logoTitle.slice(4)}
+              <FontAwesomeIcon icon={faBars} className="text-base" />
+            </button>
+            <Link to="/home" className="shrink-0 flex items-center">
+              <img
+                src="https://res.cloudinary.com/dvsposgjc/image/upload/v1738498794/cwbpwul5g65igexhypj9.webp"
+                alt={logoTitle}
+                className="w-[165px] h-[42px] object-contain max-[480px]:w-[135px] max-[480px]:h-[34px]"
+              />
             </Link>
           </div>
-          <WebSearch />
-        </div>
-        <div className="flex gap-x-7 items-center max-lg:hidden">
-          {[
-            { icon: faRandom, label: "Random", path: "/random" },
-            { icon: faFilm, label: "Movie", path: "/movie" },
-            { icon: faStar, label: "Popular", path: "/most-popular" },
-          ].map((item) => (
-            <Link
-              key={item.path}
-              to={
-                item.path === "/random"
-                  ? location.pathname === "/random"
-                    ? "#"
-                    : "/random"
-                  : item.path
-              }
-              onClick={item.path === "/random" ? handleRandomClick : undefined}
-              className="flex flex-col gap-y-1 items-center cursor-pointer"
+
+          {/* Search */}
+          <div className="flex flex-1 min-w-0 justify-center max-[600px]:flex-none max-[600px]:justify-end">
+            <WebSearch />
+          </div>
+
+          {/* Actions */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                location.pathname === item.path ||
+                (item.path !== "/random" &&
+                  location.pathname.startsWith(`${item.path}/`));
+              return (
+                <Link
+                  key={item.path}
+                  to={
+                    item.path === "/random"
+                      ? location.pathname === "/random"
+                        ? "#"
+                        : "/random"
+                      : item.path
+                  }
+                  onClick={
+                    item.path === "/random" ? handleRandomClick : undefined
+                  }
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition ${
+                    isActive
+                      ? "bg-[#ffe0a6] text-black border-[#ffe0a6]"
+                      : "bg-white/5 text-gray-200 border-white/10 hover:bg-white/10 hover:text-[#ffe0a6]"
+                  }`}
+                >
+                  <FontAwesomeIcon icon={item.icon} className="text-[11px]" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+
+            <div
+              className="flex items-center bg-white/5 border border-white/10 rounded-full p-0.5 ml-1"
+              title="Preferred anime title language"
             >
-              <FontAwesomeIcon
-                icon={item.icon}
-                className="text-[#ffbade] text-xl font-bold"
-              />
-              <p className="text-[15px]">{item.label}</p>
-            </Link>
-          ))}
-          <div className="flex flex-col gap-y-1 items-center w-auto">
-            <div className="flex">
-              {["EN", "JP"].map((lang, index) => (
+              {["EN", "JP"].map((lang) => (
                 <button
                   key={lang}
+                  type="button"
                   onClick={() => toggleLanguage(lang)}
-                  className={`px-1 py-[1px] text-xs font-bold ${
-                    index === 0 ? "rounded-l-[3px]" : "rounded-r-[3px]"
-                  } ${
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition ${
                     language === lang
-                      ? "bg-[#ffbade] text-black"
-                      : "bg-gray-600 text-white"
+                      ? "bg-[#ffe0a6] text-black"
+                      : "text-gray-300 hover:text-white"
                   }`}
                 >
                   {lang}
                 </button>
               ))}
             </div>
-            <div className="w-full">
-              <p className="whitespace-nowrap text-[15px]">Anime name</p>
-            </div>
+
+            <a
+              href="https://t.me/animenova_discussion"
+              target="_blank"
+              rel="noreferrer"
+              className="w-8 h-8 rounded-full bg-[#229ED9]/20 hover:bg-[#229ED9]/35 border border-[#229ED9]/40 flex items-center justify-center text-[#5cc8ff] transition ml-0.5"
+              title="Join Telegram"
+            >
+              <FaTelegramPlane className="text-sm" />
+            </a>
+
+            {user ? (
+              <div className="flex items-center gap-2 ml-1">
+                {/* Notification Bell */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen((prev) => !prev);
+                      setUserMenuOpen(false);
+                      if (!notifOpen && unreadCount > 0) {
+                        markNotificationsRead();
+                      }
+                    }}
+                    className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-gray-200 hover:text-[#ffe0a6] transition relative"
+                    title="Notifications"
+                  >
+                    <FontAwesomeIcon icon={faBell} className="text-sm" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-72 bg-[#141622] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-[1000010]">
+                      <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#ffe0a6]">
+                          Notifications
+                        </span>
+                        <Link
+                          to="/profile?tab=notifications"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-[11px] text-gray-400 hover:text-white"
+                        >
+                          View all
+                        </Link>
+                      </div>
+                      <div className="max-h-60 overflow-y-auto divide-y divide-white/5">
+                        {(notifications || []).length === 0 ? (
+                          <p className="px-4 py-4 text-xs text-gray-400">
+                            No notifications yet.
+                          </p>
+                        ) : (
+                          notifications.slice(0, 5).map((n) => (
+                            <div key={n.id} className="px-4 py-2.5">
+                              <p className="text-xs font-bold text-white">
+                                {n.title}
+                              </p>
+                              <p className="text-[11px] text-gray-400 mt-0.5">
+                                {n.message}
+                              </p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* User Avatar + Anikoto-style Member Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen((prev) => !prev);
+                      setNotifOpen(false);
+                    }}
+                    className="flex items-center gap-2 bg-[#ffe0a6]/15 hover:bg-[#ffe0a6]/25 border border-[#ffe0a6]/40 text-white pl-1.5 pr-3 py-1 rounded-full text-xs font-bold transition"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-[#ffe0a6] text-black flex items-center justify-center uppercase text-[11px] overflow-hidden">
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.username}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        user.username.charAt(0)
+                      )}
+                    </span>
+                    <span className="max-w-[90px] truncate text-[#ffe0a6]">
+                      {user.username}
+                    </span>
+                  </button>
+                  {userMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-52 bg-[#141622] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-[1000010]">
+                      {[
+                        { label: "Profile", to: "/profile", icon: faUser },
+                        {
+                          label: "Public profile",
+                          to: "/profile?tab=public",
+                          icon: faAt,
+                        },
+                        {
+                          label: "Friends",
+                          to: "/profile?tab=friends",
+                          icon: faUserFriends,
+                        },
+                        {
+                          label: "Continue Watching",
+                          to: "/profile?tab=continue",
+                          icon: faHistory,
+                        },
+                        {
+                          label: "Watch List",
+                          to: "/watchlist",
+                          icon: faBookmark,
+                        },
+                        {
+                          label: "Notification",
+                          to: "/profile?tab=notifications",
+                          icon: faBell,
+                        },
+                        {
+                          label: "List Import",
+                          to: "/profile?tab=import",
+                          icon: faFileImport,
+                        },
+                        {
+                          label: "AniList Sync",
+                          to: "/profile?tab=anilist",
+                          icon: faSyncAlt,
+                        },
+                        {
+                          label: "Settings",
+                          to: "/profile?tab=settings",
+                          icon: faCog,
+                        },
+                      ].map((item) => (
+                        <Link
+                          key={item.label}
+                          to={item.to}
+                          onClick={() => setUserMenuOpen(false)}
+                          className="px-4 py-2 text-xs font-semibold text-gray-200 hover:bg-white/5 hover:text-[#ffe0a6] flex items-center gap-2.5 transition"
+                        >
+                          <FontAwesomeIcon
+                            icon={item.icon}
+                            className="w-3.5 text-gray-400"
+                          />
+                          <span>{item.label}</span>
+                        </Link>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          logout();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs font-semibold text-red-400 hover:bg-white/5 border-t border-white/10 flex items-center gap-2.5"
+                      >
+                        <FontAwesomeIcon icon={faSignOutAlt} className="w-3.5" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal("login")}
+                className="ml-1 bg-[#ffe0a6] hover:bg-[#ffd27d] text-black font-bold text-xs px-4 py-1.5 rounded-full flex items-center gap-1.5 transition"
+              >
+                <FontAwesomeIcon icon={faSignInAlt} className="text-[11px]" />
+                <span>Sign In</span>
+              </button>
+            )}
           </div>
-          <Link
-            to="https://t.me/zenime_discussion"
-            className="flex flex-col gap-y-1 items-center cursor-pointer"
-          >
-            <FaTelegramPlane
-              // icon={faTelegram}
-              className="text-xl font-bold text-[#ffbade]"
-            />
-            <p className="text-[15px] mb-[1px] text-white">Join Telegram</p>
-          </Link>
         </div>
-        <MobileSearch />
+
+        <div className="mx-auto w-full max-w-[2048px]">
+          <MobileSearch />
+        </div>
       </nav>
-      <Sidebar isOpen={isSidebarOpen} onClose={handleCloseSidebar} />
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
     </SearchProvider>
   );
 }

@@ -29,7 +29,7 @@ function Servers({
     const savedServerName = localStorage.getItem("server_name");
     if (savedServerName) {
       const matchingServer = servers?.find(
-        (server) => server.serverName === savedServerName,
+        (server) => server.serverName === savedServerName
       );
 
       if (matchingServer) {
@@ -53,132 +53,72 @@ function Servers({
     localStorage.setItem("server_name", server.serverName);
     localStorage.setItem("server_type", server.type);
   };
+
+  const renderServerRow = (label, icon, list) => {
+    if (!list.length) return null;
+    return (
+      <div className="flex items-center flex-wrap gap-3 py-2.5 px-4 border-b border-white/5 last:border-b-0">
+        <div className="flex items-center gap-x-2 min-w-[72px]">
+          <FontAwesomeIcon icon={icon} className="text-[#ffe0a6] text-[13px]" />
+          <p className="font-bold text-[12px] uppercase tracking-wider text-gray-300">
+            {label}:
+          </p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {list.map((item, index) => {
+            const isActive = activeServerId === item?.data_id;
+            return (
+              <button
+                type="button"
+                key={index}
+                onClick={() => handleServerSelect(item)}
+                className={`px-4 py-1.5 rounded-lg text-[12px] font-semibold transition border ${
+                  isActive
+                    ? "bg-[#ffe0a6] text-black border-[#ffe0a6]"
+                    : "bg-white/5 text-gray-200 border-white/10 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {item.serverName}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="relative bg-[#11101A] p-4 w-full min-h-[100px] flex justify-center items-center max-[1200px]:bg-[#14151A]">
+    <div className="w-full">
       {serverLoading ? (
-        <div className="w-full h-full rounded-lg flex justify-center items-center max-[600px]:rounded-none">
+        <div className="w-full min-h-[96px] rounded-xl bg-[#14141f] border border-white/10 flex justify-center items-center">
           <BouncingLoader />
         </div>
       ) : servers ? (
-        <div className="w-full h-full rounded-lg grid grid-cols-[minmax(0,30%),minmax(0,70%)] overflow-hidden max-[800px]:grid-cols-[minmax(0,40%),minmax(0,60%)] max-[600px]:flex max-[600px]:flex-col max-[600px]:rounded-none">
-          <div className="h-full bg-[#ffbade] px-6 text-black flex flex-col justify-center items-center gap-y-2 max-[600px]:bg-transparent max-[600px]:h-1/2 max-[600px]:text-white max-[600px]:mb-4">
-            <p className="text-center leading-5 font-medium text-[14px]">
-              You are watching <br />
-              <span className="font-semibold max-[600px]:text-[#ffbade]">
+        <div className="w-full rounded-xl bg-[#14141f] border border-white/10 grid grid-cols-[minmax(0,30%),minmax(0,70%)] overflow-hidden max-[768px]:grid-cols-1">
+          <div className="bg-[#1b1b29] px-5 py-4 flex flex-col justify-center items-center text-center gap-y-1 border-r border-white/10 max-[768px]:border-r-0 max-[768px]:border-b">
+            <p className="text-[13px] text-gray-300 font-medium">
+              You are watching{" "}
+              <span className="font-bold text-[#ffe0a6]">
                 Episode {activeEpisodeNum}
               </span>
             </p>
-            <p className="leading-5 text-[14px] font-medium text-center">
+            <p className="text-[12px] text-gray-400 leading-relaxed">
               If the current server doesn&apos;t work, please try other servers
               beside.
             </p>
           </div>
-          <div className="bg-[#201F31] flex flex-col max-[600px]:h-full">
-            {rawServers.length > 0 && (
-              <div
-                className={`servers px-2 flex items-center flex-wrap ml-2 max-[600px]:py-2 ${
-                  dubServers.length === 0 || subServers.length === 0
-                    ? "h-1/2"
-                    : "h-full"
-                }`}
-              >
-                <div className="flex items-center gap-x-2">
-                  <FontAwesomeIcon
-                    icon={faFile}
-                    className="text-[#ffbade] text-[13px]"
-                  />
-                  <p className="font-bold text-[14px]">RAW:</p>
-                </div>
-                <div className="flex gap-x-[7px] ml-8 flex-wrap">
-                  {rawServers.map((item, index) => (
-                    <div
-                      key={index}
-                      className={`px-6 py-[5px] rounded-lg cursor-pointer ${
-                        activeServerId === item?.data_id
-                          ? "bg-[#ffbade] text-black"
-                          : "bg-[#373646] text-white"
-                      } max-[700px]:px-3`}
-                      onClick={() => handleServerSelect(item)}
-                    >
-                      <p className="text-[13px] font-semibold">
-                        {item.serverName}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {subServers.length > 0 && (
-              <div
-                className={`servers px-2 flex items-center flex-wrap ml-2 max-[600px]:py-2 ${
-                  dubServers.length === 0 ? "h-1/2" : "h-full"
-                }`}
-              >
-                <div className="flex items-center gap-x-2">
-                  <FontAwesomeIcon
-                    icon={faClosedCaptioning}
-                    className="text-[#ffbade] text-[13px]"
-                  />
-                  <p className="font-bold text-[14px]">SUB:</p>
-                </div>
-                <div className="flex gap-x-[7px] ml-8 flex-wrap">
-                  {subServers.map((item, index) => (
-                    <div
-                      key={index}
-                      className={`px-6 py-[5px] rounded-lg cursor-pointer ${
-                        activeServerId === item?.data_id
-                          ? "bg-[#ffbade] text-black"
-                          : "bg-[#373646] text-white"
-                      } max-[700px]:px-3`}
-                      onClick={() => handleServerSelect(item)}
-                    >
-                      <p className="text-[13px] font-semibold">
-                        {item.serverName}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {dubServers.length > 0 && (
-              <div
-                className={`servers px-2 flex items-center flex-wrap ml-2 max-[600px]:py-2 ${
-                  subServers.length === 0 ? "h-1/2 " : "h-full"
-                }`}
-              >
-                <div className="flex items-center gap-x-3">
-                  <FontAwesomeIcon
-                    icon={faMicrophone}
-                    className="text-[#ffbade] text-[13px]"
-                  />
-                  <p className="font-bold text-[14px]">DUB:</p>
-                </div>
-                <div className="flex gap-x-[7px] ml-8 flex-wrap">
-                  {dubServers.map((item, index) => (
-                    <div
-                      key={index}
-                      className={`px-6 py-[5px] rounded-lg cursor-pointer ${
-                        activeServerId === item?.data_id
-                          ? "bg-[#ffbade] text-black"
-                          : "bg-[#373646] text-white"
-                      } max-[700px]:px-3`}
-                      onClick={() => handleServerSelect(item)}
-                    >
-                      <p className="text-[13px] font-semibold">
-                        {item.serverName}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div className="flex flex-col justify-center">
+            {renderServerRow("RAW", faFile, rawServers)}
+            {renderServerRow("SUB", faClosedCaptioning, subServers)}
+            {renderServerRow("DUB", faMicrophone, dubServers)}
           </div>
         </div>
       ) : (
-        <p className="text-center font-medium text-[15px] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none">
-          Could not load servers <br />
-          Either reload or try again after sometime
-        </p>
+        <div className="w-full min-h-[84px] rounded-xl bg-[#14141f] border border-white/10 flex justify-center items-center">
+          <p className="text-center font-semibold text-gray-400 text-[13px]">
+            Could not load servers. Try reloading or select another episode.
+          </p>
+        </div>
       )}
     </div>
   );

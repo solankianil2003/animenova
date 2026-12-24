@@ -12,6 +12,8 @@ import Sidecard from "@/src/components/sidecard/Sidecard";
 import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import {
   faClosedCaptioning,
+  faClock,
+  faEye,
   faMicrophone,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -23,6 +25,15 @@ import Voiceactor from "@/src/components/voiceactor/Voiceactor";
 import Watchcontrols from "@/src/components/watchcontrols/Watchcontrols";
 import useWatchControl from "@/src/hooks/useWatchControl";
 import Player from "@/src/components/player/Player";
+import { createW2GRoom } from "@/src/utils/watch2gether.utils";
+import { useAuth } from "@/src/context/AuthContext";
+import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
+import QuickRating from "@/src/components/rating/QuickRating";
+import ShareBar from "@/src/components/sharebar/ShareBar";
+import {
+  formatViewCount,
+  recordWatchView,
+} from "@/src/utils/viewCounter.utils";
 
 export default function Watch() {
   const location = useLocation();
@@ -33,10 +44,15 @@ export default function Watch() {
   const [tags, setTags] = useState([]);
   const { language } = useLanguage();
   const { homeInfo } = useHomeInfo();
+  const { user, openAuthModal } = useAuth();
   const isFirstSet = useRef(true);
+  const playerContainerRef = useRef(null);
   const [showNextEpisodeSchedule, setShowNextEpisodeSchedule] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [lightsOff, setLightsOff] = useState(false);
+  const [viewCount, setViewCount] = useState(0);
+
   const {
-    // error,
     buffering,
     streamInfo,
     streamUrl,
@@ -62,8 +78,9 @@ export default function Watch() {
     activeServerType,
     setActiveServerType,
     activeServerName,
-    setActiveServerName
+    setActiveServerName,
   } = useWatch(animeId, initialEpisodeId);
+
   const {
     autoPlay,
     setAutoPlay,
@@ -75,13 +92,12 @@ export default function Watch() {
 
   useEffect(() => {
     if (!episodes || episodes.length === 0) return;
-    
-    const isValidEpisode = episodes.some(ep => {
-      const epNumber = ep.id.split('ep=')[1];
-      return epNumber === episodeId; 
+
+    const isValidEpisode = episodes.some((ep) => {
+      const epNumber = ep.id.split("ep=")[1];
+      return epNumber === episodeId;
     });
-    
-    // If missing or invalid episodeId, fallback to first
+
     if (!episodeId || !isValidEpisode) {
       const fallbackId = episodes[0].id.match(/ep=(\d+)/)?.[1];
       if (fallbackId && fallbackId !== episodeId) {
@@ -89,7 +105,7 @@ export default function Watch() {
       }
       return;
     }
-  
+
     const newUrl = `/watch/${animeId}?ep=${episodeId}`;
     if (isFirstSet.current) {
       navigate(newUrl, { replace: true });
@@ -97,10 +113,9 @@ export default function Watch() {
     } else {
       navigate(newUrl);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episodeId, animeId, navigate, episodes]);
 
-  // Update document title
   useEffect(() => {
     if (animeInfo) {
       document.title = `Watch ${animeInfo.title} English Sub/Dub online Free on ${website_name}`;
@@ -108,111 +123,20 @@ export default function Watch() {
     return () => {
       document.title = `${website_name} | Free anime streaming platform`;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animeId]);
 
-  // Redirect if no episodes
+  useEffect(() => {
+    if (!animeId || !episodeId) return;
+    const count = recordWatchView(animeId, episodeId);
+    setViewCount(count);
+  }, [animeId, episodeId]);
+
   useEffect(() => {
     if (totalEpisodes !== null && totalEpisodes === 0) {
-      navigate(`/${animeId}`);
+      navigate(`/detail/${animeId}`);
     }
   }, [streamInfo, episodeId, animeId, totalEpisodes, navigate]);
-
-  // useEffect(() => {
-  //   const adjustHeight = () => {
-  //     if (window.innerWidth > 1200) {
-  //       const player = document.querySelector(".player");
-  //       const episodes = document.querySelector(".episodes");
-  //       if (player && episodes) {
-  //         episodes.style.height = `${player.clientHeight}px`;
-  //       }
-  //     } else {
-  //       const episodes = document.querySelector(".episodes");
-  //       if (episodes) {
-  //         episodes.style.height = "auto";
-  //       }
-  //     }
-  //   };
-  //   adjustHeight();
-  //   window.addEventListener("resize", adjustHeight);
-  //   return () => {
-  //     window.removeEventListener("resize", adjustHeight);
-  //   };
-  // });
-
-  useEffect(() => {
-    let ro = null;
-    let mo = null;
-
-    const episodesEl = () => document.querySelector(".episodes");
-    const playerEl = () => document.querySelector(".player");
-
-    const applyHeight = () => {
-      window.requestAnimationFrame(() => {
-        const p = playerEl();
-        const e = episodesEl();
-        if (!e || !p) return;
-
-        if (window.innerWidth > 1200) {
-          const height = Math.ceil(p.getBoundingClientRect().height);
-          e.style.height = `${height}px`;
-          e.style.minHeight = `${height}px`;
-        } else {
-          e.style.height = "auto";
-          e.style.minHeight = "auto";
-        }
-      });
-    };
-
-    const ensureAndApply = () => {
-      if (playerEl() && episodesEl()) {
-        applyHeight();
-        if (window.ResizeObserver) {
-          ro = new ResizeObserver(applyHeight);
-          ro.observe(playerEl());
-        } else {
-          window.addEventListener("resize", applyHeight);
-          mo = new MutationObserver(applyHeight);
-          mo.observe(playerEl(), { attributes: true, childList: true, subtree: true });
-        }
-      } else {
-        const t = setTimeout(() => {
-          clearTimeout(t);
-          if (playerEl() && episodesEl()) {
-            ensureAndApply();
-          } else {
-            applyHeight();
-          }
-        }, 120);
-      }
-    };
-
-    ensureAndApply();
-
-    const onWindowResize = () => applyHeight();
-    window.addEventListener("orientationchange", onWindowResize);
-
-    return () => {
-      window.removeEventListener("orientationchange", onWindowResize);
-      if (ro) ro.disconnect();
-      if (mo) mo.disconnect();
-      window.removeEventListener("resize", applyHeight);
-    };
-  }, [buffering, episodes]);
-
-  function Tag({ bgColor, index, icon, text }) {
-    return (
-      <div
-        className={`flex space-x-1 justify-center items-center px-[4px] py-[1px] text-black font-semibold text-[13px] ${
-          index === 0 ? "rounded-l-[4px]" : "rounded-none"
-        }`}
-        style={{ backgroundColor: bgColor }}
-      >
-        {icon && <FontAwesomeIcon icon={icon} className="text-[12px]" />}
-        <p className="text-[12px]">{text}</p>
-      </div>
-    );
-  }
 
   useEffect(() => {
     setTags([
@@ -223,7 +147,7 @@ export default function Watch() {
       },
       {
         condition: animeInfo?.animeInfo?.tvInfo?.quality,
-        bgColor: "#FFBADE",
+        bgColor: "#ffe0a6",
         text: animeInfo?.animeInfo?.tvInfo?.quality,
       },
       {
@@ -240,48 +164,110 @@ export default function Watch() {
       },
     ]);
   }, [animeId, animeInfo]);
+
+  const handleFullscreen = async () => {
+    const el = playerContainerRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.error("Fullscreen failed:", err);
+    }
+  };
+
+  function Tag({ bgColor, index, icon, text }) {
+    return (
+      <div
+        className={`flex space-x-1 justify-center items-center px-[6px] py-[2px] text-black font-semibold text-[11px] ${
+          index === 0 ? "rounded-l-[4px]" : "rounded-none"
+        }`}
+        style={{ backgroundColor: bgColor }}
+      >
+        {icon && <FontAwesomeIcon icon={icon} className="text-[11px]" />}
+        <span>{text}</span>
+      </div>
+    );
+  }
+
+  const displayTitle =
+    language === "EN" ? animeInfo?.title : animeInfo?.japanese_title;
+
   return (
-    <div className="w-full h-fit flex flex-col justify-center items-center relative">
-      <div className="w-full relative max-[1400px]:px-[30px] max-[1200px]:px-[80px] max-[1024px]:px-0">
+    <div className="w-full min-h-screen bg-[#0e0e16] text-white relative overflow-x-hidden">
+      {/* Subtle Blurred Backdrop */}
+      <div className="relative w-full overflow-hidden">
         <img
           src={
             !animeInfoLoading
-              ? `https://wsrv.nl/?url=${animeInfo?.poster}`
+              ? animeInfo?.poster || "/404.png"
               : "https://i.postimg.cc/rFZnx5tQ/2-Kn-Kzog-md.webp"
           }
-          alt={`${animeInfo?.title} Poster`}
-          className="absolute inset-0 w-full h-full object-cover filter grayscale z-[-900]"
+          alt={`${animeInfo?.title || "Anime"} Poster`}
+          className="absolute inset-0 w-full h-[560px] object-cover opacity-20 blur-2xl pointer-events-none select-none"
         />
-        <div className="absolute inset-0 bg-[#3a3948] bg-opacity-80 backdrop-blur-md z-[-800]"></div>
-        <div className="relative z-10 px-4 pb-[50px] grid grid-cols-[minmax(0,75%),minmax(0,25%)] w-full h-full mt-[128px] max-[1400px]:flex max-[1400px]:flex-col max-[1200px]:mt-[64px] max-[1024px]:px-0 max-md:mt-[50px]">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0e0e16]/75 via-[#0e0e16]/90 to-[#0e0e16] pointer-events-none" />
+
+        {lightsOff && (
+          <div
+            onClick={() => setLightsOff(false)}
+            className="fixed inset-0 bg-black/90 z-[999900] cursor-pointer"
+            title="Click to turn lights back on"
+          />
+        )}
+
+        <div className="relative z-10 max-w-[1680px] mx-auto px-4 pt-[86px] pb-8 max-[768px]:pt-[72px] max-[500px]:px-2.5">
+          {/* Breadcrumb */}
           {animeInfo && (
-            <ul className="flex absolute left-4 top-[-40px] gap-x-2 items-center w-fit max-[1200px]:hidden">
-              {[
-                ["Home", "home"],
-                [animeInfo?.showType, animeInfo?.showType],
-              ].map(([text, link], index) => (
-                <li key={index} className="flex gap-x-3 items-center">
+            <nav className="flex items-center gap-x-2 text-[13px] text-gray-400 mb-4 flex-wrap">
+              <Link to="/home" className="hover:text-[#ffe0a6] transition">
+                Home
+              </Link>
+              <span>•</span>
+              {animeInfo?.showType && (
+                <>
                   <Link
-                    to={`/${link}`}
-                    className="text-white hover:text-[#FFBADE] text-[15px] font-semibold"
+                    to={`/${animeInfo.showType}`}
+                    className="hover:text-[#ffe0a6] transition"
                   >
-                    {text}
+                    {animeInfo.showType}
                   </Link>
-                  <div className="dot mt-[1px] bg-white"></div>
-                </li>
-              ))}
-              <p className="font-light text-[15px] text-gray-300 line-clamp-1 max-[575px]:leading-5">
-                Watching{" "}
-                {language === "EN"
-                  ? animeInfo?.title
-                  : animeInfo?.japanese_title}
-              </p>
-            </ul>
+                  <span>•</span>
+                </>
+              )}
+              <span className="text-gray-200 font-medium truncate max-w-[60vw]">
+                Watching {displayTitle}
+              </span>
+            </nav>
           )}
-          <div className="flex w-full min-h-fit max-[1200px]:flex-col-reverse">
-            <div className="episodes w-[35%] bg-[#191826] flex justify-center items-center max-[1400px]:w-[380px] max-[1200px]:w-full max-[1200px]:h-full max-[1200px]:min-h-[100px]">
+
+          {/* Main 3-Column Anikoto-style Watch Grid */}
+          <div
+            className={`grid gap-4 items-start ${
+              isExpanded
+                ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px]"
+                : "grid-cols-1 xl:grid-cols-[270px_minmax(0,1fr)_310px]"
+            }`}
+          >
+            {/* Left Sidebar: Episode List (moves below player when expanded) */}
+            <div
+              className={`episodes flex flex-col bg-[#14141f] border border-white/10 rounded-xl overflow-hidden ${
+                isExpanded
+                  ? "order-2 xl:col-span-1 h-[380px]"
+                  : "order-2 xl:order-1 h-[420px] xl:h-[580px]"
+              }`}
+            >
               {!episodes ? (
-                <BouncingLoader />
+                <div className="h-[260px] xl:h-full flex items-center justify-center">
+                  <BouncingLoader />
+                </div>
               ) : (
                 <Episodelist
                   episodes={episodes}
@@ -291,73 +277,119 @@ export default function Watch() {
                 />
               )}
             </div>
-            <div className="player w-full h-fit bg-black flex flex-col">
-              <div className="w-full relative h-[480px] max-[1400px]:h-[40vw] max-[1200px]:h-[48vw] max-[1024px]:h-[58vw] max-[600px]:h-[65vw]">
-                {!buffering ?  (["hd-1", "hd-4"].includes(activeServerName.toLowerCase()) ?
-                  <IframePlayer
-                    episodeId={episodeId}
-                    servertype={activeServerType}
-                    serverName={activeServerName}
-                    animeInfo={animeInfo}
-                    episodeNum={activeEpisodeNum}
-                    episodes={episodes}
-                    playNext={(id) => setEpisodeId(id)}
-                    autoNext={autoNext}
-                  />:<Player
-                  streamUrl={streamUrl}
-                  subtitles={subtitles}
-                  intro={intro}
-                  outro={outro}
-                  serverName={activeServerName.toLowerCase()}
-                  thumbnail={thumbnail}
-                  autoSkipIntro={autoSkipIntro}
-                  autoPlay={autoPlay}
-                  autoNext={autoNext}
-                  episodeId={episodeId}
-                  episodes={episodes}
-                  playNext={(id) => setEpisodeId(id)}
-                  animeInfo={animeInfo}
-                  episodeNum={activeEpisodeNum}
-                  streamInfo={streamInfo}
-                />
-                ) : (
-                  <div className="absolute inset-0 flex justify-center items-center bg-black bg-opacity-50">
-                    <BouncingLoader />
-                  </div>
-                )}
-                <p className="text-center underline font-medium text-[15px] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-                  {!buffering && !activeServerType ? (
-                    servers ? (
-                      <>
-                        Probably this server is down, try other servers
-                        <br />
-                        Either reload or try again after sometime
-                      </>
+
+            {/* Center: Player + Controls + Servers + Schedule + Seasons + ShareBar */}
+            <div
+              className={`flex flex-col gap-3 min-w-0 ${
+                isExpanded ? "order-1" : "order-1 xl:order-2"
+              }`}
+            >
+              <div
+                className={`player rounded-xl overflow-hidden border border-white/10 bg-black shadow-2xl ${
+                  lightsOff ? "relative z-[999950]" : ""
+                }`}
+              >
+                <div
+                  ref={playerContainerRef}
+                  className={`w-full relative bg-black ${
+                    isExpanded
+                      ? "h-[600px] max-[1200px]:h-[55vw] max-[600px]:h-[65vw]"
+                      : "h-[480px] max-[1400px]:h-[40vw] max-[1200px]:h-[48vw] max-[1024px]:h-[58vw] max-[600px]:h-[65vw]"
+                  }`}
+                >
+                  {!buffering ? (
+                    ["hd-1", "hd-4"].includes(activeServerName.toLowerCase()) ? (
+                      <IframePlayer
+                        episodeId={episodeId}
+                        servertype={activeServerType}
+                        serverName={activeServerName}
+                        animeInfo={animeInfo}
+                        episodeNum={activeEpisodeNum}
+                        episodes={episodes}
+                        playNext={(id) => setEpisodeId(id)}
+                        autoNext={autoNext}
+                      />
                     ) : (
-                      <>
-                        Probably streaming server is down
-                        <br />
-                        Either reload or try again after sometime
-                      </>
+                      <Player
+                        streamUrl={streamUrl}
+                        subtitles={subtitles}
+                        intro={intro}
+                        outro={outro}
+                        serverName={activeServerName.toLowerCase()}
+                        thumbnail={thumbnail}
+                        autoSkipIntro={autoSkipIntro}
+                        autoPlay={autoPlay}
+                        autoNext={autoNext}
+                        episodeId={episodeId}
+                        episodes={episodes}
+                        playNext={(id) => setEpisodeId(id)}
+                        animeInfo={animeInfo}
+                        episodeNum={activeEpisodeNum}
+                        streamInfo={streamInfo}
+                      />
                     )
-                  ) : null}
-                </p>
+                  ) : (
+                    <div className="absolute inset-0 flex justify-center items-center bg-black/70">
+                      <BouncingLoader />
+                    </div>
+                  )}
+
+                  {!buffering && !activeServerType && (
+                    <p className="text-center underline font-medium text-[14px] text-gray-300 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none px-4">
+                      {servers
+                        ? "Probably this server is down, try other servers or reload."
+                        : "Probably streaming server is down. Either reload or try again later."}
+                    </p>
+                  )}
+                </div>
+
+                {!buffering && (
+                  <Watchcontrols
+                    autoPlay={autoPlay}
+                    setAutoPlay={setAutoPlay}
+                    autoSkipIntro={autoSkipIntro}
+                    setAutoSkipIntro={setAutoSkipIntro}
+                    autoNext={autoNext}
+                    setAutoNext={setAutoNext}
+                    episodes={episodes}
+                    totalEpisodes={totalEpisodes}
+                    episodeId={episodeId}
+                    onButtonClick={(id) => setEpisodeId(id)}
+                    isExpanded={isExpanded}
+                    setIsExpanded={setIsExpanded}
+                    lightsOff={lightsOff}
+                    setLightsOff={setLightsOff}
+                    onFullscreen={handleFullscreen}
+                    onWatchTogether={async () => {
+                      if (!user) {
+                        openAuthModal("login");
+                        return;
+                      }
+                      if (!animeInfo || !episodeId) return;
+                      const room = await createW2GRoom({
+                        animeId: animeInfo.data_id,
+                        slugId: animeInfo.id,
+                        title: animeInfo.title,
+                        japanese_title: animeInfo.japanese_title,
+                        poster: animeInfo.poster,
+                        score: animeInfo.animeInfo?.["MAL Score"] || "",
+                        showType: animeInfo.showType || "TV",
+                        duration: animeInfo.animeInfo?.Duration || "24 min",
+                        totalEpisodes,
+                        episodeId,
+                        episodeNum: activeEpisodeNum || 1,
+                        serverType: activeServerType || "sub",
+                        hostName: user.username,
+                      });
+                      if (room?.roomId) {
+                        navigate(`/watch2gether/${room.roomId}`);
+                      }
+                    }}
+                  />
+                )}
               </div>
 
-              {!buffering && (
-                <Watchcontrols
-                  autoPlay={autoPlay}
-                  setAutoPlay={setAutoPlay}
-                  autoSkipIntro={autoSkipIntro}
-                  setAutoSkipIntro={setAutoSkipIntro}
-                  autoNext={autoNext}
-                  setAutoNext={setAutoNext}
-                  episodes={episodes}
-                  totalEpisodes={totalEpisodes}
-                  episodeId={episodeId}
-                  onButtonClick={(id) => setEpisodeId(id)}
-                />
-              )}
+              {/* Server Selector */}
               <Servers
                 servers={servers}
                 activeEpisodeNum={activeEpisodeNum}
@@ -368,231 +400,283 @@ export default function Watch() {
                 activeServerType={activeServerType}
                 setActiveServerName={setActiveServerName}
               />
+
+              {/* Next Episode Schedule Banner */}
+              {nextEpisodeSchedule?.nextEpisodeSchedule &&
+                showNextEpisodeSchedule && (
+                  <div className="w-full px-4 py-3 rounded-xl bg-[#14141f] border border-[#ffe0a6]/25 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 text-[13px] text-gray-200 flex-wrap">
+                      <FontAwesomeIcon
+                        icon={faClock}
+                        className="text-[#ffe0a6]"
+                      />
+                      <span>Estimated next episode airs on</span>
+                      <span className="font-semibold text-[#ffe0a6]">
+                        {new Date(
+                          new Date(
+                            nextEpisodeSchedule.nextEpisodeSchedule
+                          ).getTime() -
+                            new Date().getTimezoneOffset() * 60000
+                        ).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                          hour12: true,
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-lg font-bold text-gray-400 hover:text-white leading-none px-1"
+                      onClick={() => setShowNextEpisodeSchedule(false)}
+                      aria-label="Dismiss schedule"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
+              {/* More Seasons */}
               {seasons?.length > 0 && (
-                <div className="flex flex-col gap-y-2 bg-[#11101A] p-4">
-                  <h1 className="w-fit text-lg max-[478px]:text-[18px] font-semibold">
-                    Watch more seasons of this anime
-                  </h1>
-                  <div className="flex flex-wrap gap-4 max-[575px]:grid max-[575px]:grid-cols-3 max-[575px]:gap-3 max-[480px]:grid-cols-2">
+                <div className="flex flex-col gap-y-3 bg-[#14141f] border border-white/10 rounded-xl p-4">
+                  <h2 className="text-[15px] font-bold text-white">
+                    More Seasons
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {seasons.map((season, index) => (
                       <Link
-                        to={`/${season.id}`}
+                        to={`/detail/${season.id}`}
                         key={index}
-                        className={`relative w-[20%] h-[60px] rounded-lg overflow-hidden cursor-pointer group ${
+                        className={`relative h-[62px] rounded-lg overflow-hidden cursor-pointer group border transition ${
                           animeId === String(season.id)
-                            ? "border border-[#ffbade]"
-                            : ""
-                        } max-[1200px]:w-[140px] max-[575px]:w-full`}
+                            ? "border-[#ffe0a6]"
+                            : "border-white/10 hover:border-[#ffe0a6]/60"
+                        }`}
                       >
                         <p
-                          className={`text-[13px] text-center font-bold absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-2 z-30 line-clamp-2 group-hover:text-[#ffbade] ${
+                          className={`text-[12px] text-center font-bold absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full px-2 z-30 line-clamp-2 group-hover:text-[#ffe0a6] ${
                             animeId === String(season.id)
-                              ? "text-[#ffbade]"
+                              ? "text-[#ffe0a6]"
                               : "text-white"
                           }`}
                         >
                           {season.season}
                         </p>
-                        <div className="absolute inset-0 z-10 bg-[url('https://i.postimg.cc/pVGY6RXd/thumb.png')] bg-repeat"></div>
+                        <div className="absolute inset-0 z-10 bg-black/55" />
                         <img
-                          src={`https://wsrv.nl/?url=${season.season_poster}`}
+                          src={season.season_poster || "/404.png"}
                           alt=""
-                          className="w-full h-full object-cover blur-[3px] opacity-50"
+                          className="w-full h-full object-cover blur-[2px] opacity-60 group-hover:scale-105 transition"
                         />
                       </Link>
                     ))}
                   </div>
                 </div>
               )}
-              {nextEpisodeSchedule?.nextEpisodeSchedule &&
-                showNextEpisodeSchedule && (
-                  <div className="p-4">
-                    <div className="w-full px-4 rounded-md bg-[#0088CC] flex items-center justify-between gap-x-2">
-                      <div className="w-full h-fit">
-                        <span className="text-[18px]">🚀</span>
-                        {" Estimated the next episode will come at "}
-                        <span className="text-[13.4px] font-medium">
-                          {new Date(
-                            new Date(
-                              nextEpisodeSchedule.nextEpisodeSchedule
-                            ).getTime() -
-                              new Date().getTimezoneOffset() * 60000
-                          ).toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            second: "2-digit",
-                            hour12: true,
-                          })}
+
+              {/* Share Bar */}
+              <ShareBar className="!mt-0 !mx-0" />
+            </div>
+
+            {/* Right Sidebar: Anime Info Card + Related Anime */}
+            <aside className="order-3 flex flex-col gap-4">
+              <div className="bg-[#14141f] border border-white/10 rounded-xl p-4 flex flex-col gap-3.5">
+                <div className="flex gap-3.5 items-start">
+                  {animeInfo && animeInfo?.poster ? (
+                    <img
+                      src={animeInfo?.poster || "/404.png"}
+                      alt={animeInfo?.title || ""}
+                      className="w-[88px] h-[126px] rounded-lg object-cover shrink-0 border border-white/10 shadow-md"
+                    />
+                  ) : (
+                    <Skeleton className="w-[88px] h-[126px] rounded-lg shrink-0" />
+                  )}
+
+                  <div className="flex flex-col gap-2 min-w-0 flex-1">
+                    {animeInfo && animeInfo?.title ? (
+                      <h1 className="text-[17px] font-bold leading-snug text-white">
+                        {displayTitle}
+                      </h1>
+                    ) : (
+                      <Skeleton className="w-full h-[20px] rounded-lg" />
+                    )}
+
+                    <div className="flex flex-wrap gap-1 items-center">
+                      {animeInfo ? (
+                        tags.map(
+                          ({ condition, icon, bgColor, text }, index) =>
+                            condition && (
+                              <Tag
+                                key={index}
+                                index={index}
+                                bgColor={bgColor}
+                                icon={icon}
+                                text={text}
+                              />
+                            )
+                        )
+                      ) : (
+                        <Skeleton className="w-[70px] h-[18px] rounded-lg" />
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-gray-400">
+                      {animeInfo?.animeInfo?.tvInfo?.showType && (
+                        <span>{animeInfo.animeInfo.tvInfo.showType}</span>
+                      )}
+                      {animeInfo?.animeInfo?.tvInfo?.showType &&
+                        animeInfo?.animeInfo?.tvInfo?.duration && <span>•</span>}
+                      {animeInfo?.animeInfo?.tvInfo?.duration && (
+                        <span>{animeInfo.animeInfo.tvInfo.duration}</span>
+                      )}
+                      {viewCount > 0 && (
+                        <>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-1 text-gray-300">
+                            <FontAwesomeIcon
+                              icon={faEye}
+                              className="text-[#ffe0a6] text-[11px]"
+                            />
+                            <span>{formatViewCount(viewCount)}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Metadata Grid */}
+                {animeInfo?.animeInfo && (
+                  <div className="grid grid-cols-2 gap-2 bg-[#0e0e16]/80 border border-white/5 rounded-lg p-2.5 text-[11.5px]">
+                    {animeInfo.animeInfo["MAL Score"] && (
+                      <div className="flex flex-col">
+                        <span className="text-gray-500">Score</span>
+                        <span className="text-[#ffe0a6] font-semibold">
+                          ★ {animeInfo.animeInfo["MAL Score"]}
                         </span>
                       </div>
-                      <span
-                        className="text-[25px] h-fit font-extrabold text-[#80C4E6] mb-1 cursor-pointer"
-                        onClick={() => setShowNextEpisodeSchedule(false)}
-                      >
-                        ×
-                      </span>
-                    </div>
+                    )}
+                    {animeInfo.animeInfo.Status && (
+                      <div className="flex flex-col">
+                        <span className="text-gray-500">Status</span>
+                        <span className="text-gray-200 font-medium truncate">
+                          {animeInfo.animeInfo.Status}
+                        </span>
+                      </div>
+                    )}
+                    {animeInfo.animeInfo.Aired && (
+                      <div className="flex flex-col col-span-2">
+                        <span className="text-gray-500">Aired</span>
+                        <span className="text-gray-200 font-medium truncate">
+                          {animeInfo.animeInfo.Aired}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
-            </div>
-          </div>
-          <div className="flex flex-col gap-y-4 items-start ml-8 max-[1400px]:ml-0 max-[1400px]:mt-10 max-[1400px]:flex-row max-[1400px]:gap-x-6 max-[1024px]:px-[30px] max-[1024px]:mt-8 max-[500px]:mt-4 max-[500px]:px-4">
-            {animeInfo && animeInfo?.poster ? (
-              <img
-                src={`https://wsrv.nl/?url=${animeInfo?.poster}`}
-                alt=""
-                className="w-[100px] h-[150px] object-cover max-[500px]:w-[70px] max-[500px]:h-[90px]"
-              />
-            ) : (
-              <Skeleton className="w-[100px] h-[150px] rounded-none" />
-            )}
-            <div className="flex flex-col gap-y-4 justify-start">
-              {animeInfo && animeInfo?.title ? (
-                <p className="text-[26px] font-medium leading-6 max-[500px]:text-[18px]">
-                  {language ? animeInfo?.title : animeInfo?.japanese_title}
-                </p>
-              ) : (
-                <Skeleton className="w-[170px] h-[20px] rounded-xl" />
-              )}
-              <div className="flex flex-wrap w-fit gap-x-[2px] gap-y-[3px]">
+
+                {animeInfo?.animeInfo?.Genres?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {animeInfo.animeInfo.Genres.slice(0, 5).map((genre) => (
+                      <Link
+                        key={genre}
+                        to={`/genre/${genre.toLowerCase().replace(/\s+/g, "-")}`}
+                        className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-[#ffe0a6]/20 hover:text-[#ffe0a6] border border-white/10 text-[11px] text-gray-300 transition"
+                      >
+                        {genre}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
                 {animeInfo ? (
-                  tags.map(
-                    ({ condition, icon, bgColor, text }, index) =>
-                      condition && (
-                        <Tag
-                          key={index}
-                          index={index}
-                          bgColor={bgColor}
-                          icon={icon}
-                          text={text}
-                        />
-                      )
+                  animeInfo?.animeInfo?.Overview && (
+                    <div className="text-[12.5px] text-gray-300 leading-relaxed max-h-[120px] overflow-y-auto pr-1">
+                      {animeInfo.animeInfo.Overview.length > 220 ? (
+                        <>
+                          {isFullOverview
+                            ? animeInfo.animeInfo.Overview
+                            : `${animeInfo.animeInfo.Overview.slice(0, 220)}... `}
+                          <button
+                            type="button"
+                            className="text-[#ffe0a6] font-semibold hover:underline ml-1"
+                            onClick={() => setIsFullOverview(!isFullOverview)}
+                          >
+                            {isFullOverview ? "- Less" : "+ More"}
+                          </button>
+                        </>
+                      ) : (
+                        animeInfo.animeInfo.Overview
+                      )}
+                    </div>
                   )
                 ) : (
-                  <Skeleton className="w-[70px] h-[20px] rounded-xl" />
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="w-full h-[10px] rounded" />
+                    <Skeleton className="w-4/5 h-[10px] rounded" />
+                    <Skeleton className="w-3/5 h-[10px] rounded" />
+                  </div>
                 )}
-                <div className="flex w-fit items-center ml-1">
-                  {[
-                    animeInfo?.animeInfo?.tvInfo?.showType,
-                    animeInfo?.animeInfo?.tvInfo?.duration,
-                  ].map(
-                    (item, index) =>
-                      item && (
-                        <div
-                          key={index}
-                          className="px-1 h-fit flex items-center gap-x-2 w-fit"
-                        >
-                          <div className="dot mt-[2px]"></div>
-                          <p className="text-[14px]">{item}</p>
-                        </div>
-                      )
-                  )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    to={`/detail/${animeId}`}
+                    className="text-[12px] font-semibold bg-[#ffe0a6] hover:bg-[#ffd27d] text-black rounded-lg px-3.5 py-1.5 transition"
+                  >
+                    View Detail
+                  </Link>
+                  {animeInfo && <WatchlistButton anime={animeInfo} />}
+                </div>
+
+                <div className="pt-2 border-t border-white/10">
+                  <QuickRating animeId={animeInfo?.data_id || animeId} />
                 </div>
               </div>
-              {animeInfo ? (
-                animeInfo?.animeInfo?.Overview && (
-                  <div className="max-h-[150px] overflow-hidden">
-                    <div className="max-h-[110px] mt-2 overflow-y-auto">
-                      <p className="text-[14px] font-[400]">
-                        {animeInfo?.animeInfo?.Overview.length > 270 ? (
-                          <>
-                            {isFullOverview
-                              ? animeInfo?.animeInfo?.Overview
-                              : `${animeInfo?.animeInfo?.Overview.slice(
-                                  0,
-                                  270
-                                )}...`}
-                            <span
-                              className="text-[13px] font-bold hover:cursor-pointer"
-                              onClick={() => setIsFullOverview(!isFullOverview)}
-                            >
-                              {isFullOverview ? "- Less" : "+ More"}
-                            </span>
-                          </>
-                        ) : (
-                          animeInfo?.animeInfo?.Overview
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                )
+
+              {/* Related Anime in Right Sidebar */}
+              {animeInfo && animeInfo.related_data ? (
+                <Sidecard
+                  label="Related Anime"
+                  data={animeInfo.related_data}
+                  className="!mt-0"
+                />
               ) : (
-                <div className="flex flex-col gap-y-2">
-                  <Skeleton className="w-[200px] h-[10px] rounded-xl" />
-                  <Skeleton className="w-[160px] h-[10px] rounded-xl" />
-                  <Skeleton className="w-[100px] h-[10px] rounded-xl" />
-                  <Skeleton className="w-[80px] h-[10px] rounded-xl" />
-                </div>
+                <SidecardLoader className="!mt-0" />
               )}
-              <p className="text-[14px] max-[575px]:hidden">
-                {`${website_name} is the best site to watch `}
-                <span className="font-bold">
-                  {language ? animeInfo?.title : animeInfo?.japanese_title}
-                </span>
-                {` SUB online, or you can even watch `}
-                <span className="font-bold">
-                  {language ? animeInfo?.title : animeInfo?.japanese_title}
-                </span>
-                {` DUB in HD quality.`}
-              </p>
-              <Link
-                to={`/${animeId}`}
-                className="w-fit text-[13px] bg-white rounded-[12px] px-[10px] py-1 text-black"
-              >
-                View detail
-              </Link>
+            </aside>
+          </div>
+
+          {/* Bottom Content: Characters / Voice Actors + Recommended + Most Popular */}
+          <div className="mt-8 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px] gap-6">
+            <div className="flex flex-col gap-y-7 min-w-0">
+              {animeInfo?.charactersVoiceActors?.length > 0 && (
+                <Voiceactor animeInfo={animeInfo} className="!mt-0" />
+              )}
+              {animeInfo?.recommended_data?.length > 0 ? (
+                <CategoryCard
+                  label="Recommended for you"
+                  data={animeInfo.recommended_data}
+                  limit={animeInfo.recommended_data.length}
+                  showViewMore={false}
+                />
+              ) : (
+                <CategoryCardLoader className="mt-2" />
+              )}
+            </div>
+            <div>
+              {homeInfo && homeInfo.most_popular && (
+                <Sidecard
+                  label="Most Popular"
+                  data={homeInfo.most_popular.slice(0, 10)}
+                  className="!mt-0"
+                  limit={10}
+                />
+              )}
             </div>
           </div>
-        </div>
-      </div>
-      <div className="w-full flex gap-x-4 items-center bg-[#191826] p-5 max-[575px]:px-3 max-[320px]:hidden">
-        <img
-          src="https://i.postimg.cc/d34WWyNQ/share-icon.gif"
-          alt="Share Anime"
-          className="w-[60px] h-auto rounded-full max-[1024px]:w-[40px] max-[575px]:hidden"
-        />
-        <div className="flex flex-col w-fit">
-          <p className="text-[15px] font-bold text-[#FFBADE]">Share Anime</p>
-          <p className="text-[16px] text-white">to your friends</p>
-        </div>
-      </div>
-      <div className="w-full px-4 grid grid-cols-[minmax(0,75%),minmax(0,25%)] gap-x-6 max-[1200px]:flex flex-col">
-        <div className="mt-[15px] flex flex-col gap-y-7">
-          {animeInfo?.charactersVoiceActors.length > 0 && (
-            <Voiceactor animeInfo={animeInfo} className="!mt-0" />
-          )}
-          {animeInfo?.recommended_data.length > 0 ? (
-            <CategoryCard
-              label="Recommended for you"
-              data={animeInfo?.recommended_data}
-              limit={animeInfo?.recommended_data.length}
-              showViewMore={false}
-            />
-          ) : (
-            <CategoryCardLoader className={"mt-[15px]"} />
-          )}
-        </div>
-        <div>
-          {animeInfo && animeInfo.related_data ? (
-            <Sidecard
-              label="Related Anime"
-              data={animeInfo.related_data}
-              className="mt-[15px]"
-            />
-          ) : (
-            <SidecardLoader className={"mt-[25px]"} />
-          )}
-          {homeInfo && homeInfo.most_popular && (
-            <Sidecard
-              label="Most Popular"
-              data={homeInfo.most_popular.slice(0, 10)}
-              className="mt-[15px]"
-              limit={10}
-            />
-          )}
         </div>
       </div>
     </div>

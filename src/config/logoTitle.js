@@ -1,3 +1,3 @@
-const logoTitle="Zen!me"
+const logoTitle = "Animenova"
 
 export default logoTitle;

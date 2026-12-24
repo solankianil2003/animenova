@@ -17,55 +17,63 @@ function WebSearch() {
         addSuggestionRef,
     } = useSearch();
 
-    const handleSearchClick = () => {
-        if (window.innerWidth <= 600) {
-            setIsSearchVisible((prev) => !prev);
-        }
-        if (searchValue.trim() && window.innerWidth > 600) {
+    const runSearch = () => {
+        if (searchValue.trim()) {
             navigate(`/search?keyword=${encodeURIComponent(searchValue)}`);
         }
     };
 
     return (
-        <div className="flex items-center relative w-[380px] max-[600px]:w-fit">
-            <input
-                type="text"
-                className="bg-white px-4 py-2 text-black focus:outline-none w-full max-[600px]:hidden"
-                placeholder="Search anime..."
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => {
-                    setTimeout(() => {
-                        const isInsideSuggestionBox = suggestionRefs.current.some(
-                            (ref) => ref && ref.contains(document.activeElement),
-                        );
-                        if (!isInsideSuggestionBox) {
-                            setIsFocused(false);
+        <div className="relative flex items-center w-full max-w-[440px] max-[600px]:w-fit">
+            {/* Desktop / tablet search field */}
+            <div className="hidden custom-md:flex items-center gap-2.5 h-10 w-full rounded-full bg-white/[0.06] border border-white/10 px-4 transition-all duration-200 hover:bg-white/[0.09] focus-within:border-[#ffe0a6]/60 focus-within:bg-white/[0.08] focus-within:shadow-[0_0_0_3px_rgba(255,224,166,0.12)]">
+                <button
+                    type="button"
+                    aria-label="Search"
+                    onClick={runSearch}
+                    className="text-sm text-gray-400 hover:text-[#ffe0a6] transition"
+                >
+                    <FontAwesomeIcon icon={faMagnifyingGlass} />
+                </button>
+                <input
+                    type="text"
+                    className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-gray-400 focus:outline-none"
+                    placeholder="Search anime..."
+                    value={searchValue}
+                    onChange={(e) => setSearchValue(e.target.value)}
+                    onFocus={() => setIsFocused(true)}
+                    onBlur={() => {
+                        setTimeout(() => {
+                            const isInsideSuggestionBox = suggestionRefs.current.some(
+                                (ref) => ref && ref.contains(document.activeElement),
+                            );
+                            if (!isInsideSuggestionBox) {
+                                setIsFocused(false);
+                            }
+                        }, 100);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            runSearch();
                         }
-                    }, 100);
-                }}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                        if (searchValue.trim()) {
-                            navigate(`/search?keyword=${encodeURIComponent(searchValue)}`);
-                        }
-                    }
-                }}
-            />
-            <button
-                className="bg-white p-2 max-[600px]:bg-transparent focus:outline-none max-[600px]:p-0"
-                onClick={handleSearchClick}
-            >
-                <FontAwesomeIcon
-                    icon={faMagnifyingGlass}
-                    className="text-lg text-black hover:text-[#ffbade] max-[600px]:text-white max-[600px]:text-2xl max-[575px]:text-xl max-[600px]:mt-[7px]"
+                    }}
                 />
+            </div>
+
+            {/* Mobile search toggle */}
+            <button
+                type="button"
+                aria-label="Toggle search"
+                onClick={() => setIsSearchVisible((prev) => !prev)}
+                className="custom-md:hidden w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-white/15 hover:text-[#ffe0a6] transition"
+            >
+                <FontAwesomeIcon icon={faMagnifyingGlass} className="text-base" />
             </button>
+
             {searchValue.trim() && isFocused && (
                 <div
                     ref={addSuggestionRef}
-                    className="absolute z-[100000] top-full w-full"
+                    className="absolute z-[100000] top-full mt-2 w-full overflow-hidden rounded-xl border border-white/10 max-[600px]:right-0"
                 >
                     <Suggestion keyword={debouncedValue} className="w-full" />
                 </div>

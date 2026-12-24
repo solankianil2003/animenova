@@ -1,12 +1,24 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { anikotoWebProxyPlugin } from "./lib/anikotoProxyPlugin.js"
+import { watch2getherPlugin } from "./lib/watch2getherPlugin.js"
+import { authPlugin } from "./lib/authPlugin.js"
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), anikotoWebProxyPlugin(), watch2getherPlugin(), authPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./"),
+    },
+  },
+  server: {
+    proxy: {
+      "/anikoto-api": {
+        target: "https://anikotoapi.site",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/anikoto-api/, ""),
+      },
     },
   },
 })

@@ -1,16 +1,32 @@
-import { faBackward, faForward } from "@fortawesome/free-solid-svg-icons";
+import {
+  faBackward,
+  faCompress,
+  faExpand,
+  faForward,
+  faLightbulb,
+  faTv,
+  faUsers,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 
-const ToggleButton = ({ label, isActive, onClick }) => (
-  <button className="flex gap-x-2" onClick={onClick}>
-    <h1 className="capitalize text-[13px]">{label}</h1>
+const TogglePill = ({ label, isActive, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 border transition ${
+      isActive
+        ? "bg-[#ffe0a6]/15 border-[#ffe0a6]/40 text-[#ffe0a6]"
+        : "bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+    }`}
+  >
+    <span className="capitalize">{label}</span>
     <span
-      className={`capitalize text-[13px] ${
-        isActive ? "text-[#ffbade]" : "text-red-500"
+      className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+        isActive ? "bg-[#ffe0a6] text-black" : "bg-white/10 text-gray-400"
       }`}
     >
-      {isActive ? "on" : "off"}
+      {isActive ? "ON" : "OFF"}
     </span>
   </button>
 );
@@ -25,6 +41,12 @@ export default function WatchControls({
   episodeId,
   episodes = [],
   onButtonClick,
+  onWatchTogether,
+  isExpanded = false,
+  setIsExpanded,
+  lightsOff = false,
+  setLightsOff,
+  onFullscreen,
 }) {
   const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(
     episodes?.findIndex(
@@ -42,55 +64,107 @@ export default function WatchControls({
   }, [episodeId, episodes]);
 
   return (
-    <div className="bg-[#11101A] w-full flex justify-between flex-wrap px-4 pt-4 max-[1200px]:bg-[#14151A] max-[375px]:flex-col max-[375px]:gap-y-2">
-      <div className="flex gap-x-4 flex-wrap">
-        <ToggleButton
-          label="auto play"
+    <div className="bg-[#14141f] border-t border-white/10 w-full flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+      <div className="flex items-center gap-2 flex-wrap">
+        {setIsExpanded && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className={`hidden xl:flex px-2.5 py-1 rounded-md text-[12px] font-medium items-center gap-1.5 border transition ${
+              isExpanded
+                ? "bg-[#ffe0a6]/15 border-[#ffe0a6]/40 text-[#ffe0a6]"
+                : "bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <FontAwesomeIcon icon={isExpanded ? faCompress : faExpand} />
+            <span>{isExpanded ? "Collapse" : "Expand"}</span>
+          </button>
+        )}
+        <TogglePill
+          label="Auto Play"
           isActive={autoPlay}
           onClick={() => setAutoPlay((prev) => !prev)}
         />
-         <ToggleButton
-          label="auto skip intro"
-          isActive={autoSkipIntro}
-          onClick={() => setAutoSkipIntro((prev) => !prev)}
-        /> 
-        <ToggleButton
-          label="auto next"
+        <TogglePill
+          label="Auto Next"
           isActive={autoNext}
           onClick={() => setAutoNext((prev) => !prev)}
         />
+        <TogglePill
+          label="Auto Skip"
+          isActive={autoSkipIntro}
+          onClick={() => setAutoSkipIntro((prev) => !prev)}
+        />
+        {setLightsOff && (
+          <button
+            type="button"
+            onClick={() => setLightsOff((prev) => !prev)}
+            className={`px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 border transition ${
+              lightsOff
+                ? "bg-[#ffe0a6]/15 border-[#ffe0a6]/40 text-[#ffe0a6]"
+                : "bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <FontAwesomeIcon icon={faLightbulb} />
+            <span>{lightsOff ? "Light On" : "Light"}</span>
+          </button>
+        )}
+        {onFullscreen && (
+          <button
+            type="button"
+            onClick={onFullscreen}
+            className="px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 border bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition"
+            title="Toggle True Fullscreen"
+          >
+            <FontAwesomeIcon icon={faTv} />
+            <span>Fullscreen</span>
+          </button>
+        )}
       </div>
-      <div className="flex gap-x-6 max-[575px]:gap-x-4 max-[375px]:justify-end">
-        <button
-          onClick={() => {
-            if (currentEpisodeIndex > 0) {
-              onButtonClick(
-                episodes[currentEpisodeIndex - 1].id.match(/ep=(\d+)/)?.[1]
-              );
-            }
-          }}
-          disabled={currentEpisodeIndex <= 0}
-        >
-          <FontAwesomeIcon
-            icon={faBackward}
-            className="text-[20px] max-[575px]:text-[16px] text-white"
-          />
-        </button>
-        <button
-          onClick={() => {
-            if (currentEpisodeIndex < episodes?.length - 1) {
-              onButtonClick(
-                episodes[currentEpisodeIndex + 1].id.match(/ep=(\d+)/)?.[1]
-              );
-            }
-          }}
-          disabled={currentEpisodeIndex >= episodes?.length - 1}
-        >
-          <FontAwesomeIcon
-            icon={faForward}
-            className="text-[20px] max-[575px]:text-[16px] text-white"
-          />
-        </button>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (currentEpisodeIndex > 0) {
+                onButtonClick(
+                  episodes[currentEpisodeIndex - 1].id.match(/ep=(\d+)/)?.[1]
+                );
+              }
+            }}
+            disabled={currentEpisodeIndex <= 0}
+            className="px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 bg-white/5 border border-white/10 text-gray-200 hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition"
+          >
+            <FontAwesomeIcon icon={faBackward} className="text-[11px]" />
+            <span>Prev</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (currentEpisodeIndex < episodes?.length - 1) {
+                onButtonClick(
+                  episodes[currentEpisodeIndex + 1].id.match(/ep=(\d+)/)?.[1]
+                );
+              }
+            }}
+            disabled={currentEpisodeIndex >= episodes?.length - 1}
+            className="px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 bg-white/5 border border-white/10 text-gray-200 hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition"
+          >
+            <span>Next</span>
+            <FontAwesomeIcon icon={faForward} className="text-[11px]" />
+          </button>
+        </div>
+        {onWatchTogether && (
+          <button
+            type="button"
+            onClick={onWatchTogether}
+            className="px-3 py-1 rounded-md text-[12px] font-semibold flex items-center gap-1.5 bg-[#ffe0a6] text-black hover:bg-[#ffd27d] transition"
+          >
+            <FontAwesomeIcon icon={faUsers} />
+            <span>Watch Together</span>
+          </button>
+        )}
       </div>
     </div>
   );

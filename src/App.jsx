@@ -2,6 +2,8 @@ import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import { HomeInfoProvider } from "./context/HomeInfoContext";
+import { AuthProvider } from "./context/AuthContext";
+import AuthModal from "./components/auth/AuthModal";
 import Home from "./pages/Home/Home";
 import AnimeInfo from "./pages/animeInfo/AnimeInfo";
 import Navbar from "./components/navbar/Navbar";
@@ -13,6 +15,12 @@ import { azRoute, categoryRoutes } from "./utils/category.utils";
 import "./App.css";
 import Search from "./pages/search/Search";
 import Watch from "./pages/watch/Watch";
+import Watch2Gether from "./pages/watch2gether/Watch2Gether";
+import Watch2GetherRoom from "./pages/watch2gether/Watch2GetherRoom";
+import Watchlist from "./pages/watchlist/Watchlist";
+import Filter from "./pages/filter/Filter";
+import SchedulePage from "./pages/schedule/SchedulePage";
+import Profile from "./pages/profile/Profile";
 import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
 
@@ -28,19 +36,30 @@ function App() {
   const isSplashScreen = location.pathname === "/";
 
   return (
-    <HomeInfoProvider>
-      <div className="app-container">
-        <main className="content">
-          {!isSplashScreen && <Navbar />}
+    <AuthProvider>
+      <HomeInfoProvider>
+        <div className="app-container">
+          <main className="content">
+            {!isSplashScreen && <Navbar />}
+            <AuthModal />
           <Routes>
             <Route path="/" element={<SplashScreen />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/detail/:id" element={<AnimeInfo />} />
             <Route path="/:id" element={<AnimeInfo />} />
             <Route path="/watch/:id" element={<Watch />} />
+            <Route path="/playing/:id" element={<Watch />} />
+            <Route path="/watch2gether" element={<Watch2Gether />} />
+            <Route path="/watch2gether/:roomId" element={<Watch2GetherRoom />} />
+            <Route path="/watchlist" element={<Watchlist />} />
+            <Route path="/filter" element={<Filter />} />
+            <Route path="/schedule" element={<SchedulePage />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/random" element={<AnimeInfo random={true} />} />
             <Route path="/404-not-found-page" element={<Error error="404" />} />
             <Route path="/error-page" element={<Error />} />
             {/* Render category routes */}
+            <Route path="/genre/:genreName" element={<Category />} />
             {categoryRoutes.map((path) => (
               <Route
                 key={path}
@@ -67,6 +86,7 @@ function App() {
         </main>
       </div>
     </HomeInfoProvider>
+    </AuthProvider>
   );
 }
 

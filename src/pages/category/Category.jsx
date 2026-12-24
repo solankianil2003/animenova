@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useParams } from "react-router-dom";
 import getCategoryInfo from "@/src/utils/getCategoryInfo.utils";
 import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import Genre from "@/src/components/genres/Genre";
@@ -10,7 +10,11 @@ import PageSlider from "@/src/components/pageslider/PageSlider";
 import SidecardLoader from "@/src/components/Loader/Sidecard.loader";
 import CategoryCardLoader from "@/src/components/Loader/CategoryCard.loader";
 
-function Category({ path, label }) {
+function Category({ path: propPath, label: propLabel }) {
+  const { genreName } = useParams();
+  const path = propPath || (genreName ? `genre/${genreName}` : "");
+  const label =
+    propLabel || (genreName ? genreName.split("-").join(" ") : "");
   const [searchParams, setSearchParams] = useSearchParams();
   const [categoryInfo, setCategoryInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,12 +59,12 @@ function Category({ path, label }) {
     <div className="w-full flex flex-col gap-y-4 mt-[64px] max-md:mt-[50px]">
       <div className="w-full flex gap-x-4 items-center bg-[#191826] p-5 max-[575px]:px-3 max-[320px]:hidden">
         <img
-          src="https://i.postimg.cc/d34WWyNQ/share-icon.gif"
+          src="https://res.cloudinary.com/dvsposgjc/image/upload/v1772963324/luffy-gear-5_bq6nee.gif"
           alt="Share Anime"
-          className="w-[60px] h-auto rounded-full max-[1024px]:w-[40px] max-[575px]:hidden"
+          className="w-[60px] h-[60px] object-contain rounded-full bg-[#252434] max-[1024px]:w-[40px] max-[1024px]:h-[40px]"
         />
         <div className="flex flex-col w-fit">
-          <p className="text-[15px] font-bold text-[#FFBADE]">Share Anime</p>
+          <p className="text-[15px] font-bold text-[#ffe0a6]">Share Anime</p>
           <p className="text-[16px] text-white">to your friends</p>
         </div>
       </div>
@@ -70,7 +74,7 @@ function Category({ path, label }) {
           {loading ? (
             <CategoryCardLoader className="mt-5" />
           ) : page > totalPages ? (
-            <p className="font-bold text-2xl text-[#ffbade] max-[478px]:text-[18px] max-[300px]:leading-6">
+            <p className="font-bold text-2xl text-[#ffe0a6] max-[478px]:text-[18px] max-[300px]:leading-6">
               You came a long way, go back <br className="max-[300px]:hidden" />
               nothing is here
             </p>

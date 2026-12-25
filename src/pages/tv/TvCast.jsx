@@ -92,7 +92,7 @@ function TvPlayerStage({ session, onExit }) {
     if (session.action === "pause" && !video.paused) {
       video.pause();
     } else if (session.action === "play" && video.paused) {
-      video.play().catch(() => {});
+      video.play().catch(() => { });
     }
   }, [session.action, session.commandSeq]);
 
@@ -230,7 +230,7 @@ export default function TvCast() {
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [installed, setInstalled] = useState(
     typeof window !== "undefined" &&
-      window.matchMedia?.("(display-mode: standalone)").matches
+    window.matchMedia?.("(display-mode: standalone)").matches
   );
 
   useEffect(() => {

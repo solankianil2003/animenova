@@ -49,7 +49,10 @@ export default function Watch2GetherRoom() {
   const socketRef = useRef(null);
   const chatEndRef = useRef(null);
   const hostToken = getHostToken(roomId);
-  const isHost = Boolean(hostToken);
+  const isHost =
+    Boolean(hostToken) &&
+    Boolean(user?.username) &&
+    (!room?.hostName || user.username === room.hostName);
 
   useEffect(() => {
     let active = true;
@@ -154,7 +157,7 @@ export default function Watch2GetherRoom() {
   };
 
   const handleHostAction = (action, extra = {}) => {
-    if (!socketRef.current || !hostToken) return;
+    if (!socketRef.current || !isHost) return;
     socketRef.current.emit("w2g:sync_control", {
       roomId,
       hostToken,
@@ -263,17 +266,41 @@ export default function Watch2GetherRoom() {
                     className="absolute inset-0 w-full h-full object-cover opacity-25 blur-sm"
                   />
                 )}
-                <div className="relative z-10 flex flex-col items-center gap-3">
-                  <span className="bg-amber-500 text-black text-xs font-bold uppercase px-3 py-1 rounded-full">
+                <div className="relative z-10 flex flex-col items-center gap-3 max-w-md w-full bg-[#141622]/90 border border-white/10 rounded-2xl p-5 backdrop-blur-md">
+                  <div className="w-11 h-11 rounded-full bg-[#ffe0a6] text-black font-bold flex items-center justify-center uppercase text-base">
+                    {(room.hostName || "H").charAt(0)}
+                  </div>
+                  <span className="bg-amber-500 text-black text-[11px] font-bold uppercase px-3 py-0.5 rounded-full">
                     Paused at {formatClock(elapsedSeconds)}
                   </span>
-                  <p className="text-lg font-bold text-white">
-                    Waiting for host ({room.hostName}) to resume...
+                  <p className="text-base sm:text-lg font-bold text-white">
+                    This show will be started by{" "}
+                    <span className="text-[#ffe0a6]">{room.hostName}</span>
                   </p>
+                  <div className="w-full flex flex-col gap-1.5 text-left">
+                    <p className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider text-center">
+                      Share live to friends
+                    </p>
+                    <div className="flex items-center gap-2 bg-[#0b0c14] border border-white/10 rounded-lg px-3 py-1.5">
+                      <input
+                        type="text"
+                        readOnly
+                        value={window.location.href}
+                        className="flex-1 bg-transparent text-xs text-gray-300 outline-none truncate"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCopyInvite}
+                        className="text-xs font-bold text-[#ffe0a6] hover:underline shrink-0"
+                      >
+                        {copied ? "Copied!" : "Copy"}
+                      </button>
+                    </div>
+                  </div>
                   {isHost && (
                     <button
                       onClick={() => handleHostAction("resume")}
-                      className="bg-[#ffe0a6] hover:bg-[#ffd27d] text-black font-bold px-6 py-2.5 rounded-full flex items-center gap-2 transition"
+                      className="bg-[#ffe0a6] hover:bg-[#ffd27d] text-black font-bold px-6 py-2.5 rounded-full flex items-center gap-2 transition mt-1"
                     >
                       <FontAwesomeIcon icon={faPlay} />
                       Resume Live

@@ -32,6 +32,10 @@ import { useAuth } from "@/src/context/AuthContext";
 import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
 import ShareBar from "@/src/components/sharebar/ShareBar";
+import {
+  Banner728x90Ad,
+  NativeBannerAd,
+} from "@/src/components/ads/AdsterraAds";
 import TvCastRemote from "@/src/components/tvcast/TvCastRemote";
 import {
   createTvCastSession,
@@ -635,6 +639,8 @@ export default function Watch() {
                 setActiveServerName={setActiveServerName}
               />
 
+              <Banner728x90Ad />
+
               {/* Next Episode Schedule Banner */}
               {nextEpisodeSchedule?.nextEpisodeSchedule &&
                 showNextEpisodeSchedule && (
@@ -762,6 +768,7 @@ export default function Watch() {
 
               {/* Share Bar */}
               <ShareBar className="!mt-0 !mx-0" />
+              <NativeBannerAd className="!my-1" />
             </div>
 
             {/* Right Sidebar: Anime Info Card + Related Anime */}

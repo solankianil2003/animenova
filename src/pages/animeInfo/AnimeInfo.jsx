@@ -21,6 +21,7 @@ import { useHomeInfo } from "@/src/context/HomeInfoContext";
 import { useAuth } from "@/src/context/AuthContext";
 import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
+import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
 import Voiceactor from "@/src/components/voiceactor/Voiceactor";
 
 function InfoItem({ label, value, isProducer = true }) {
@@ -501,6 +502,7 @@ function AnimeInfo({ random = false }) {
           {animeInfo?.charactersVoiceActors.length > 0 && (
             <Voiceactor animeInfo={animeInfo} />
           )}
+          <NativeBannerAd className="mt-6" />
           {animeInfo.recommended_data.length > 0 && (
             <CategoryCard
               label="Recommended for you"

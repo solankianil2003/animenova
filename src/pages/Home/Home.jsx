@@ -12,6 +12,7 @@ import Schedule from "@/src/components/schedule/Schedule";
 import ContinueWatching from "@/src/components/continue/ContinueWatching";
 import ResumePill from "@/src/components/continue/ResumePill";
 import ShareBar from "@/src/components/sharebar/ShareBar";
+import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
 
 function Home() {
   const { homeInfo, homeInfoLoading, error } = useHomeInfo();
@@ -63,6 +64,7 @@ function Home() {
               path="recently-added"
               limit={12}
             />
+            <NativeBannerAd className="mt-8" />
             <Schedule />
             <CategoryCard
               label="Top Upcoming"

@@ -26,6 +26,7 @@ import TvGuide from "./pages/tv/TvGuide";
 import MoodFinder from "./pages/mood/MoodFinder";
 import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
+import { GlobalAdScripts } from "./components/ads/AdsterraAds";
 
 function App() {
   const location = useLocation();
@@ -97,6 +98,7 @@ function App() {
             <Route path="*" element={<Error error="404" />} />
           </Routes>
           {!hideChrome && <Footer />}
+          <GlobalAdScripts disabled={hideChrome} />
         </main>
       </div>
     </HomeInfoProvider>

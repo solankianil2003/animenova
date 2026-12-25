@@ -1,3 +1,16 @@
 {
-    "routes": [{ "src": "/[^.]+", "dest": "/", "status": 200 }]
+  "rewrites": [
+    {
+      "source": "/anikoto-api/:path*",
+      "destination": "https://anikotoapi.site/:path*"
+    },
+    {
+      "source": "/anikoto-web/:path*",
+      "destination": "/api/anikoto-web?__path=/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

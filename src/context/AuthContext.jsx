@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import axios from "axios";
+import { getRandomAnimeAvatar } from "@/src/config/avatars";
 
 const TOKEN_KEY = "animenova_auth_token";
 
@@ -90,6 +91,7 @@ export function AuthProvider({ children }) {
       username,
       email,
       password,
+      avatar: getRandomAnimeAvatar(),
     });
     const { token: nextToken, user: nextUser, watchlist: wl, ratings: rt } =
       res.data;

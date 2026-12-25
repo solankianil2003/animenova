@@ -19,6 +19,7 @@ import { useLanguage } from "@/src/context/LanguageContext";
 import { WATCHLIST_STATUSES } from "@/src/utils/watchlist.utils";
 import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import MemberLayout from "@/src/components/member/MemberLayout";
+import { ANIME_AVATARS, getRandomAnimeAvatar } from "@/src/config/avatars";
 
 const DEFAULT_SETTINGS = {
   showContinueOnHome: true,
@@ -234,14 +235,64 @@ export default function Profile() {
           </div>
 
           <div className="grid grid-cols-[160px,minmax(0,1fr)] gap-4 items-start max-[640px]:grid-cols-1 max-[640px]:gap-1.5">
-            <label className={rowLabelCls}>Avatar URL</label>
-            <input
-              type="url"
-              value={avatar}
-              onChange={(e) => setAvatar(e.target.value)}
-              placeholder="https://... (optional)"
-              className={inputCls}
-            />
+            <label className={rowLabelCls}>Anime Avatar</label>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-[#ffe0a6] text-black font-bold flex items-center justify-center overflow-hidden border-2 border-[#ffe0a6]/60 shrink-0">
+                  {avatar ? (
+                    <img
+                      src={avatar}
+                      alt="Selected Avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    (username || "A").charAt(0).toUpperCase()
+                  )}
+                </div>
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs text-gray-300 font-medium">
+                    {ANIME_AVATARS.find((a) => a.url === avatar)?.name ||
+                      "Choose an anime character avatar"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAvatar(getRandomAnimeAvatar())}
+                    className="w-fit px-3 py-1 rounded-md bg-white/10 hover:bg-[#ffe0a6] text-gray-200 hover:text-black text-[11px] font-semibold transition"
+                  >
+                    🎲 Random Avatar
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-6 sm:grid-cols-10 gap-2 max-h-48 overflow-y-auto p-2 rounded-xl bg-[#0c0d14] border border-white/10">
+                {ANIME_AVATARS.map((item) => {
+                  const selected = avatar === item.url;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      onClick={() => setAvatar(item.url)}
+                      title={item.name}
+                      className={`relative aspect-square rounded-lg overflow-hidden border-2 transition ${
+                        selected
+                          ? "border-[#ffe0a6] ring-2 ring-[#ffe0a6]/40 scale-105"
+                          : "border-white/10 hover:border-white/40 opacity-85 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-gray-500">
+                Pick any character and click Update to save your profile avatar.
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-[160px,minmax(0,1fr)] gap-4 items-start max-[640px]:grid-cols-1 max-[640px]:gap-1.5">

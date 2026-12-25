@@ -7,6 +7,7 @@ import {
   faCompress,
   faDownload,
   faExpand,
+  faGlobe,
   faMicrophone,
   faPause,
   faPlay,
@@ -424,9 +425,10 @@ export default function TvCast() {
 
         <Link
           to="/home"
-          className="text-xs text-gray-400 hover:text-[#ffe0a6] transition"
+          className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 hover:text-[#ffe0a6] flex items-center justify-center gap-2 transition"
         >
-          ← Back to Animenova Home
+          <FontAwesomeIcon icon={faGlobe} className="text-[#ffe0a6]" />
+          <span>Open Full Animenova Website →</span>
         </Link>
       </div>
     </div>

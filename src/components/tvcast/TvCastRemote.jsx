@@ -29,7 +29,7 @@ export default function TvCastRemote({
 
   if (!session) return null;
 
-  const tvUrl = `${window.location.origin}/cast-tv/${session.code}`;
+  const tvUrl = `${window.location.origin}/tv/${session.code}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(
     tvUrl
   )}`;
@@ -111,8 +111,8 @@ export default function TvCastRemote({
         />
         <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-2">
           <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
-            Open <span className="text-white">/cast-tv</span> on your TV &amp;
-            enter code
+            Open <span className="text-white">/tv</span> on your TV &amp; enter
+            code
           </p>
           <div className="text-3xl sm:text-4xl font-extrabold tracking-[0.25em] text-[#ffe0a6] tabular-nums">
             {session.code}

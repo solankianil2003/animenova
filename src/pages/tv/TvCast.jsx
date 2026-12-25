@@ -229,7 +229,7 @@ export default function TvCast() {
       return;
     }
     setError("");
-    navigate(`/cast-tv/${cleaned}`);
+    navigate(`/tv/${cleaned}`);
   };
 
   if (session) {

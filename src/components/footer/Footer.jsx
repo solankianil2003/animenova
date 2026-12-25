@@ -111,7 +111,7 @@ function Footer() {
             <Link to="/movie" className="hover:text-[#ffe0a6] transition">
               Movies
             </Link>
-            <Link to="/tv" className="hover:text-[#ffe0a6] transition">
+            <Link to="/tv-series" className="hover:text-[#ffe0a6] transition">
               TV Series
             </Link>
           </div>

@@ -35,7 +35,8 @@ function App() {
 
   // Check if the current route is for the splash screen or fullscreen TV receiver
   const isSplashScreen = location.pathname === "/";
-  const isTvScreen = location.pathname.startsWith("/cast-tv");
+  const isTvScreen =
+    location.pathname === "/tv" || location.pathname.startsWith("/tv/");
   const hideChrome = isSplashScreen || isTvScreen;
 
   return (
@@ -58,8 +59,12 @@ function App() {
             <Route path="/filter" element={<Filter />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/cast-tv" element={<TvCast />} />
-            <Route path="/cast-tv/:code" element={<TvCast />} />
+            <Route path="/tv" element={<TvCast />} />
+            <Route path="/tv/:code" element={<TvCast />} />
+            <Route
+              path="/tv-series"
+              element={<Category path="tv" label="tv" />}
+            />
             <Route path="/random" element={<AnimeInfo random={true} />} />
             <Route path="/404-not-found-page" element={<Error error="404" />} />
             <Route path="/error-page" element={<Error />} />

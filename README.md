@@ -15,6 +15,23 @@
 - **Watch2Gether** synchronized rooms & chat
 - **Installable Animenova TV App (PWA)** launching directly on `/tv`
 
+## Screenshots
+
+### Splash Screen
+<img src="public/splash.png" alt="Splash Screen" style="max-width: 85%;" />
+
+### Home Page
+<img src="public/homepage.png" alt="Home Page" style="max-width: 85%;" />
+
+### Search Suggestions
+<img src="public/searchbar.png" alt="Searchbar" style="max-width: 85%;" />
+
+### Anime Info Page
+<img src="public/animeinfo.png" alt="Anime Info Page" style="max-width: 85%;" />
+
+### Watch Page
+<img src="public/watchpage.png" alt="Watch Page" style="max-width: 85%;" />
+
 ## Local Setup
 
 ```bash

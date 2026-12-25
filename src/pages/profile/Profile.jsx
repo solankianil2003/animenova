@@ -54,8 +54,6 @@ export default function Profile() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [avatar, setAvatar] = useState("");
-  const [malUsername, setMalUsername] = useState("");
-  const [anilistUsername, setAnilistUsername] = useState("");
   const [showPasswordFields, setShowPasswordFields] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -64,14 +62,9 @@ export default function Profile() {
   const [saveErr, setSaveErr] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Sub-tab states for Friends, Notifications, Import, Settings
+  // Sub-tab states for Friends, Notifications, Settings
   const [friendsTab, setFriendsTab] = useState("friends");
   const [notifTab, setNotifTab] = useState("anime");
-  const [importTab, setImportTab] = useState("import");
-  const [importUsername, setImportUsername] = useState("");
-  const [importSource, setImportSource] = useState("mal");
-  const [importMode, setImportMode] = useState("merge");
-  const [importMsg, setImportMsg] = useState("");
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [settingsMsg, setSettingsMsg] = useState("");
   const [continueList, setContinueList] = useState([]);
@@ -81,8 +74,6 @@ export default function Profile() {
       setUsername(user.username || "");
       setBio(user.bio || "");
       setAvatar(user.avatar || "");
-      setMalUsername(user.malUsername || "");
-      setAnilistUsername(user.anilistUsername || "");
       setSettings({ ...DEFAULT_SETTINGS, ...(user.settings || {}) });
     }
     try {
@@ -115,8 +106,6 @@ export default function Profile() {
         username,
         bio,
         avatar,
-        malUsername,
-        anilistUsername,
         ...(newPassword ? { currentPassword, newPassword } : {}),
       });
       setSaveMsg("Profile updated successfully!");
@@ -147,36 +136,6 @@ export default function Profile() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleImportSubmit = async (e) => {
-    e.preventDefault();
-    if (!importUsername.trim()) {
-      setImportMsg("Please enter your MAL or AniList username.");
-      return;
-    }
-    if (importSource === "mal") {
-      await updateProfile({ malUsername: importUsername.trim() });
-    } else {
-      await updateProfile({ anilistUsername: importUsername.trim() });
-    }
-    setImportMsg(
-      `Import queued from ${
-        importSource === "mal" ? "MyAnimeList" : "AniList"
-      } (${importUsername.trim()}, mode: ${importMode}).`
-    );
-  };
-
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(watchlist, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${user?.username || "animenova"}-watchlist.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const publicProfileUrl = `${window.location.origin}/profile?tab=public`;
@@ -277,40 +236,6 @@ export default function Profile() {
                 <span>Shown on your public profile. Plain text only.</span>
                 <span>{bio.length} / 200</span>
               </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[160px,minmax(0,1fr)] gap-4 items-start max-[640px]:grid-cols-1 max-[640px]:gap-1.5">
-            <label className={rowLabelCls}>MyAnimeList</label>
-            <div>
-              <input
-                type="text"
-                value={malUsername}
-                onChange={(e) => setMalUsername(e.target.value)}
-                placeholder="MAL username"
-                className={inputCls}
-              />
-              <p className="text-[11px] text-gray-500 mt-1">
-                Public link on your profile → myanimelist.net/profile/
-                {malUsername || "..."}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[160px,minmax(0,1fr)] gap-4 items-start max-[640px]:grid-cols-1 max-[640px]:gap-1.5">
-            <label className={rowLabelCls}>AniList</label>
-            <div>
-              <input
-                type="text"
-                value={anilistUsername}
-                onChange={(e) => setAnilistUsername(e.target.value)}
-                placeholder="AniList username"
-                className={inputCls}
-              />
-              <p className="text-[11px] text-gray-500 mt-1">
-                Public link on your profile → anilist.co/user/
-                {anilistUsername || "..."}
-              </p>
             </div>
           </div>
 

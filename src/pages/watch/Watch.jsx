@@ -334,6 +334,13 @@ export default function Watch() {
 
   return (
     <div className="w-full min-h-screen bg-[#0e0e16] text-white relative overflow-x-hidden">
+      {lightsOff && (
+        <div
+          onClick={() => setLightsOff(false)}
+          className="fixed inset-0 bg-black/90 z-[1000005] cursor-pointer"
+          title="Click anywhere to turn lights back on"
+        />
+      )}
       {/* Subtle Blurred Backdrop */}
       <div className="relative w-full overflow-hidden">
         <img
@@ -347,15 +354,11 @@ export default function Watch() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0e0e16]/75 via-[#0e0e16]/90 to-[#0e0e16] pointer-events-none" />
 
-        {lightsOff && (
-          <div
-            onClick={() => setLightsOff(false)}
-            className="fixed inset-0 bg-black/90 z-[999900] cursor-pointer"
-            title="Click to turn lights back on"
-          />
-        )}
-
-        <div className="relative z-10 max-w-[1680px] mx-auto px-4 pt-[86px] pb-8 max-[768px]:pt-[72px] max-[500px]:px-2.5">
+        <div
+          className={`relative max-w-[1680px] mx-auto px-4 pt-[86px] pb-8 max-[768px]:pt-[72px] max-[500px]:px-2.5 ${
+            lightsOff ? "" : "z-10"
+          }`}
+        >
           {/* Breadcrumb */}
           {animeInfo && (
             <nav className="flex items-center gap-x-2 text-[13px] text-gray-400 mb-4 flex-wrap">
@@ -418,7 +421,7 @@ export default function Watch() {
             >
               <div
                 className={`player rounded-xl overflow-hidden border border-white/10 bg-black shadow-2xl ${
-                  lightsOff ? "relative z-[999950]" : ""
+                  lightsOff ? "relative z-[1000010]" : ""
                 }`}
               >
                 <div

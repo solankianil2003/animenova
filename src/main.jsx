@@ -10,6 +10,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__deferredPwaPrompt = e;
+});
+
 createRoot(document.getElementById('root')).render(
   <LanguageProvider>
     <BrowserRouter>

@@ -224,7 +224,10 @@ export default function TvCast() {
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(Boolean(routeCode));
-  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(
+    () => (typeof window !== "undefined" ? window.__deferredPwaPrompt || null : null)
+  );
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [installed, setInstalled] = useState(
     typeof window !== "undefined" &&
       window.matchMedia?.("(display-mode: standalone)").matches
@@ -233,11 +236,14 @@ export default function TvCast() {
   useEffect(() => {
     const onBeforeInstall = (e) => {
       e.preventDefault();
+      window.__deferredPwaPrompt = e;
       setInstallPrompt(e);
     };
     const onInstalled = () => {
+      window.__deferredPwaPrompt = null;
       setInstalled(true);
       setInstallPrompt(null);
+      setShowInstallHelp(false);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
@@ -248,13 +254,19 @@ export default function TvCast() {
   }, []);
 
   const handleInstallTvApp = async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice?.outcome === "accepted") {
-      setInstalled(true);
-      setInstallPrompt(null);
+    const promptEvent = installPrompt || window.__deferredPwaPrompt;
+    if (promptEvent) {
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === "accepted") {
+        window.__deferredPwaPrompt = null;
+        setInstalled(true);
+        setInstallPrompt(null);
+        setShowInstallHelp(false);
+      }
+      return;
     }
+    setShowInstallHelp((prev) => !prev);
   };
 
   useEffect(() => {
@@ -382,22 +394,27 @@ export default function TvCast() {
               <p className="text-xs font-bold text-[#ffe0a6]">
                 Save as Animenova TV App
               </p>
-              {installPrompt && (
-                <button
-                  type="button"
-                  onClick={handleInstallTvApp}
-                  className="px-3 py-1 rounded-lg bg-[#ffe0a6] hover:bg-[#ffd27d] text-black text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0"
-                >
-                  <FontAwesomeIcon icon={faDownload} />
-                  <span>Install App</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleInstallTvApp}
+                className="px-3 py-1.5 rounded-lg bg-[#ffe0a6] hover:bg-[#ffd27d] text-black text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0"
+              >
+                <FontAwesomeIcon icon={faDownload} />
+                <span>Install App</span>
+              </button>
             </div>
             <p className="text-[11px] text-gray-400 leading-relaxed">
-              {installPrompt
-                ? 'Tap "Install App" once to add Animenova TV to your TV Apps / Home Screen. Next time it opens directly here — just enter the 6-digit code!'
-                : 'In your TV browser menu, tap "Add to Home Screen" / "Install App" once. Next time open the Animenova TV app icon directly and enter the code!'}
+              Tap &quot;Install App&quot; once to save Animenova TV to your TV
+              Apps / Home Screen — next time it opens directly here!
             </p>
+            {showInstallHelp && (
+              <div className="mt-1 p-2.5 rounded-lg bg-[#0b0c14] border border-[#ffe0a6]/30 text-[11px] text-gray-200 leading-relaxed">
+                If no popup appeared: click the{" "}
+                <strong className="text-[#ffe0a6]">Install icon</strong> in the
+                browser address bar, or open browser{" "}
+                <strong className="text-white">Menu (⋮) → Save &amp; Share / Add to Home Screen → Install</strong>.
+              </div>
+            )}
           </div>
         )}
 

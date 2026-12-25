@@ -6,8 +6,15 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import BouncingLoader from "../ui/bouncingloader/Bouncingloader";
+import website_name from "@/src/config/website";
 import "./Servers.css";
 import { useEffect } from "react";
+
+function formatServerLabel(serverName = "") {
+  const clean = String(serverName).trim().replace(/-/g, " ");
+  if (!clean) return website_name;
+  return `${website_name} ${clean}`;
+}
 
 function Servers({
   servers,
@@ -78,7 +85,7 @@ function Servers({
                     : "bg-white/5 text-gray-200 border-white/10 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {item.serverName}
+                {formatServerLabel(item.serverName)}
               </button>
             );
           })}

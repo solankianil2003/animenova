@@ -16,6 +16,7 @@ import {
   faUser,
   faUserFriends,
   faUsers,
+  faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { useAuth } from "@/src/context/AuthContext";
@@ -28,6 +29,7 @@ import { FaTelegramPlane } from "react-icons/fa";
 
 const NAV_ITEMS = [
   { icon: faRandom, label: "Random", path: "/random" },
+  { icon: faWandMagicSparkles, label: "Mood", path: "/mood" },
   { icon: faFilter, label: "Filter", path: "/filter" },
   { icon: faCalendarAlt, label: "Schedule", path: "/schedule" },
   { icon: faBookmark, label: "Watchlist", path: "/watchlist" },

@@ -4,6 +4,7 @@ import {
   faCompress,
   faExpand,
   faForward,
+  faKeyboard,
   faLightbulb,
   faTv,
   faUsers,
@@ -50,6 +51,7 @@ export default function WatchControls({
   setLightsOff,
   onCastToTv,
   isCasting = false,
+  onToggleShortcuts,
 }) {
   const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(
     episodes?.findIndex(
@@ -179,6 +181,16 @@ export default function WatchControls({
           >
             <FontAwesomeIcon icon={faUsers} />
             <span>Watch Together</span>
+          </button>
+        )}
+        {onToggleShortcuts && (
+          <button
+            type="button"
+            onClick={onToggleShortcuts}
+            title="Keyboard Shortcuts (?)"
+            className="hidden sm:flex w-7 h-7 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-[#ffe0a6] items-center justify-center text-xs transition"
+          >
+            <FontAwesomeIcon icon={faKeyboard} />
           </button>
         )}
       </div>

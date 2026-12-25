@@ -14,6 +14,7 @@ import {
   faUserFriends,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/src/context/AuthContext";
+import { computeAnimeRank } from "@/src/utils/animeRank.utils";
 
 const MEMBER_NAV = [
   { key: "profile", label: "Profile", to: "/profile", icon: faUser },
@@ -79,12 +80,15 @@ export default function MemberLayout({ activeKey, children }) {
     );
   }
 
-  const rankLabel =
-    watchlist.length >= 25
-      ? "Otaku"
-      : watchlist.length >= 10
-      ? "Anime Fan"
-      : "Newbie";
+  let continueCount = 0;
+  try {
+    continueCount = JSON.parse(
+      localStorage.getItem("continueWatching") || "[]"
+    ).length;
+  } catch {
+    continueCount = 0;
+  }
+  const rank = computeAnimeRank({ watchlist, ratings, continueCount });
   const ratedCount = Object.keys(ratings || {}).length;
 
   return (
@@ -131,8 +135,17 @@ export default function MemberLayout({ activeKey, children }) {
               </Link>
             </div>
 
-            <span className="mt-1 text-xs font-semibold text-[#ffe0a6]">
-              {rankLabel}
+            <span
+              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${rank.color}`}
+              title={
+                rank.nextRank
+                  ? `${rank.pointsToNext} pts to ${rank.nextRank.title}`
+                  : "Max Rank Achieved!"
+              }
+            >
+              <span>{rank.badge}</span>
+              <span>{rank.title}</span>
+              <span className="opacity-75">· {rank.points} pts</span>
             </span>
 
             <div className="w-full mt-5 flex flex-col gap-2 text-xs">

@@ -19,6 +19,7 @@ import { useLanguage } from "@/src/context/LanguageContext";
 import { WATCHLIST_STATUSES } from "@/src/utils/watchlist.utils";
 import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import MemberLayout from "@/src/components/member/MemberLayout";
+import TopFiveCard from "@/src/components/member/TopFiveCard";
 import { ANIME_AVATARS, getRandomAnimeAvatar } from "@/src/config/avatars";
 
 const DEFAULT_SETTINGS = {
@@ -462,6 +463,12 @@ export default function Profile() {
               showViewMore={false}
             />
           )}
+
+          <TopFiveCard
+            username={user.username}
+            watchlist={watchlist}
+            ratings={ratings}
+          />
         </>
       )}
 

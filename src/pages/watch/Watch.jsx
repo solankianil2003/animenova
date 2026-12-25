@@ -11,6 +11,8 @@ import website_name from "@/src/config/website";
 import Sidecard from "@/src/components/sidecard/Sidecard";
 import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import {
+  faBell,
+  faCheck,
   faClosedCaptioning,
   faClock,
   faEye,
@@ -43,6 +45,11 @@ import {
   formatViewCount,
   recordWatchView,
 } from "@/src/utils/viewCounter.utils";
+import {
+  formatCountdown,
+  isReminderSet,
+  toggleEpisodeReminder,
+} from "@/src/utils/reminders.utils";
 
 export default function Watch() {
   const location = useLocation();
@@ -62,6 +69,9 @@ export default function Watch() {
   const [lightsOff, setLightsOff] = useState(false);
   const [viewCount, setViewCount] = useState(0);
   const [tvSession, setTvSession] = useState(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [countdownText, setCountdownText] = useState(null);
+  const [reminded, setReminded] = useState(false);
 
   const {
     buffering,
@@ -136,6 +146,58 @@ export default function Watch() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animeId]);
+
+  useEffect(() => {
+    setReminded(isReminderSet(animeId));
+  }, [animeId]);
+
+  useEffect(() => {
+    if (!nextEpisodeSchedule?.nextEpisodeSchedule) {
+      setCountdownText(null);
+      return;
+    }
+    const targetMs =
+      new Date(nextEpisodeSchedule.nextEpisodeSchedule).getTime() -
+      new Date().getTimezoneOffset() * 60000;
+    const tick = () => setCountdownText(formatCountdown(targetMs));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [nextEpisodeSchedule?.nextEpisodeSchedule]);
+
+  // Power-user keyboard shortcuts (N, P, L, ?)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "?") {
+        setShowShortcuts((prev) => !prev);
+      } else if (e.key.toLowerCase() === "l") {
+        setLightsOff((prev) => !prev);
+      } else if (e.key.toLowerCase() === "n" && episodes?.length > 0) {
+        const idx = episodes.findIndex(
+          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+        );
+        if (idx >= 0 && idx < episodes.length - 1) {
+          const nextId = episodes[idx + 1].id.match(/ep=(\d+)/)?.[1];
+          if (nextId) setEpisodeId(nextId);
+        }
+      } else if (e.key.toLowerCase() === "p" && episodes?.length > 0) {
+        const idx = episodes.findIndex(
+          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+        );
+        if (idx > 0) {
+          const prevId = episodes[idx - 1].id.match(/ep=(\d+)/)?.[1];
+          if (prevId) setEpisodeId(prevId);
+        }
+      } else if (e.key === "Escape") {
+        setShowShortcuts(false);
+        setLightsOff(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [episodes, episodeId, setEpisodeId]);
 
   useEffect(() => {
     if (!animeId || !episodeId) return;
@@ -495,6 +557,7 @@ export default function Watch() {
                     lightsOff={lightsOff}
                     setLightsOff={setLightsOff}
                     isCasting={Boolean(tvSession)}
+                    onToggleShortcuts={() => setShowShortcuts((prev) => !prev)}
                     onCastToTv={async () => {
                       if (tvSession) {
                         await disconnectTvCastSession(tvSession.code);
@@ -559,14 +622,20 @@ export default function Watch() {
               {/* Next Episode Schedule Banner */}
               {nextEpisodeSchedule?.nextEpisodeSchedule &&
                 showNextEpisodeSchedule && (
-                  <div className="w-full px-4 py-3 rounded-xl bg-[#14141f] border border-[#ffe0a6]/25 flex items-center justify-between gap-3">
+                  <div className="w-full px-4 py-3 rounded-xl bg-[#14141f] border border-[#ffe0a6]/25 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 text-[13px] text-gray-200 flex-wrap">
                       <FontAwesomeIcon
                         icon={faClock}
                         className="text-[#ffe0a6]"
                       />
-                      <span>Estimated next episode airs on</span>
-                      <span className="font-semibold text-[#ffe0a6]">
+                      <span>Next episode in</span>
+                      {countdownText && (
+                        <span className="px-2 py-0.5 rounded bg-[#ffe0a6]/15 border border-[#ffe0a6]/40 text-[#ffe0a6] font-mono font-bold text-xs">
+                          {countdownText}
+                        </span>
+                      )}
+                      <span className="text-xs text-gray-400">
+                        (
                         {new Date(
                           new Date(
                             nextEpisodeSchedule.nextEpisodeSchedule
@@ -578,21 +647,64 @@ export default function Watch() {
                           year: "numeric",
                           hour: "2-digit",
                           minute: "2-digit",
-                          second: "2-digit",
                           hour12: true,
                         })}
+                        )
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      className="text-lg font-bold text-gray-400 hover:text-white leading-none px-1"
-                      onClick={() => setShowNextEpisodeSchedule(false)}
-                      aria-label="Dismiss schedule"
-                    >
-                      ×
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const { added } = toggleEpisodeReminder({
+                            id: animeId,
+                            title: animeInfo?.title || "Anime",
+                            episode_no: (Number(activeEpisodeNum) || 0) + 1,
+                          });
+                          setReminded(added);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border transition ${
+                          reminded
+                            ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                            : "bg-white/5 border-white/10 text-gray-200 hover:border-[#ffe0a6]/40 hover:text-[#ffe0a6]"
+                        }`}
+                      >
+                        <FontAwesomeIcon
+                          icon={reminded ? faCheck : faBell}
+                          className="text-[10px]"
+                        />
+                        <span>{reminded ? "Reminded" : "Remind Me"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="text-lg font-bold text-gray-400 hover:text-white leading-none px-1"
+                        onClick={() => setShowNextEpisodeSchedule(false)}
+                        aria-label="Dismiss schedule"
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
                 )}
+
+              {showShortcuts && (
+                <div className="w-full px-4 py-3 rounded-xl bg-[#14141f] border border-[#ffe0a6]/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-3 text-gray-300">
+                    <span className="font-bold text-[#ffe0a6]">Shortcuts:</span>
+                    <span><kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">N</kbd> Next Ep</span>
+                    <span><kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">P</kbd> Prev Ep</span>
+                    <span><kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">L</kbd> Lights</span>
+                    <span><kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">?</kbd> Toggle</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowShortcuts(false)}
+                    className="text-gray-400 hover:text-white font-bold"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
 
               {/* More Seasons */}
               {seasons?.length > 0 && (

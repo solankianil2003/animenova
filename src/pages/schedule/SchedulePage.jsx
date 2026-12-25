@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faCheck, faPlay } from "@fortawesome/free-solid-svg-icons";
 import getSchedInfo from "@/src/utils/getScheduleInfo.utils";
 import BouncingLoader from "@/src/components/ui/bouncingloader/Bouncingloader";
 import Qtip from "@/src/components/qtip/Qtip";
+import {
+  getEpisodeReminders,
+  toggleEpisodeReminder,
+} from "@/src/utils/reminders.utils";
 
 function buildWeekDays() {
   const days = [];
@@ -43,6 +47,9 @@ export default function SchedulePage() {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
   const [hoveredKey, setHoveredKey] = useState(null);
+  const [reminderIds, setReminderIds] = useState(
+    () => new Set(getEpisodeReminders().map((r) => String(r.id)))
+  );
   const hoverTimeoutRef = useRef(null);
 
   const handleCardMouseEnter = (key) => {
@@ -320,13 +327,49 @@ export default function SchedulePage() {
                         >
                           {item.title}
                         </Link>
-                        <Link
-                          to={`/watch/${item.id}`}
-                          className="shrink-0 bg-[#201F31] hover:bg-[#ffe0a6] text-[#ffe0a6] hover:text-black text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition"
-                        >
-                          <FontAwesomeIcon icon={faPlay} className="text-[10px]" />
-                          Watch
-                        </Link>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const { list } = toggleEpisodeReminder({
+                                id: item.id,
+                                title: item.title,
+                                episode_no: item.episode_no,
+                                airTime: `${slot.time12} ${slot.ampm}`.trim(),
+                              });
+                              setReminderIds(
+                                new Set(list.map((r) => String(r.id)))
+                              );
+                            }}
+                            className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border transition ${
+                              reminderIds.has(String(item.id))
+                                ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                                : "bg-[#201F31] border-white/10 text-gray-300 hover:border-[#ffe0a6]/40 hover:text-[#ffe0a6]"
+                            }`}
+                            title="Toggle episode reminder"
+                          >
+                            <FontAwesomeIcon
+                              icon={
+                                reminderIds.has(String(item.id))
+                                  ? faCheck
+                                  : faBell
+                              }
+                              className="text-[10px]"
+                            />
+                            <span>
+                              {reminderIds.has(String(item.id))
+                                ? "Reminded"
+                                : "Remind"}
+                            </span>
+                          </button>
+                          <Link
+                            to={`/watch/${item.id}`}
+                            className="shrink-0 bg-[#201F31] hover:bg-[#ffe0a6] text-[#ffe0a6] hover:text-black text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition"
+                          >
+                            <FontAwesomeIcon icon={faPlay} className="text-[10px]" />
+                            Watch
+                          </Link>
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap text-xs">

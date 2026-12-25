@@ -19,6 +19,7 @@ import getSearch from "@/src/utils/getSearch.utils";
 import getEpisodes from "@/src/utils/getEpisodes.utils";
 import { extractAnikotoId } from "@/src/utils/anikotoSeries.utils";
 import BouncingLoader from "@/src/components/ui/bouncingloader/Bouncingloader";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 import "./Watch2Gether.css";
 
 const STATUS_TABS = [

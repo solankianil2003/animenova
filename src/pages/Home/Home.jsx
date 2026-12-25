@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import website_name from "@/src/config/website.js";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 import Spotlight from "@/src/components/spotlight/Spotlight.jsx";
 import Trending from "@/src/components/trending/Trending.jsx";
 import Cart from "@/src/components/cart/Cart.jsx";
@@ -16,6 +18,27 @@ import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
 
 function Home() {
   const { homeInfo, homeInfoLoading, error } = useHomeInfo();
+
+  useEffect(() => {
+    const origin = window.location.origin;
+    updatePageSeo({
+      title: `${website_name} | Watch Anime Online Free in HD Sub & Dub`,
+      description: `Stream English Subbed and Dubbed anime series and movies in HD on ${website_name}. Discover trending anime, weekly schedule, Watch2Gether, and Smart TV Cast.`,
+      canonicalPath: "/home",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: website_name,
+        url: origin,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${origin}/search?keyword={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    });
+  }, []);
+
   if (homeInfoLoading) return <Loader type="home" />;
   if (error) return <Error />;
   if (!homeInfo) return <Error error="404" />;

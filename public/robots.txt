@@ -1,4 +1,5 @@
 User-Agent: *
 Allow: /
-
-Sitemap: https://animenova.site/sitemap.xml
+Disallow: /profile
+Disallow: /watchlist
+Disallow: /tv/

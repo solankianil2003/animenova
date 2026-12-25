@@ -15,6 +15,7 @@ import {
   mapAnikotoCardItem,
 } from "@/src/utils/anikotoSeries.utils";
 import BouncingLoader from "@/src/components/ui/bouncingloader/Bouncingloader";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 
 const MOODS = [
   {
@@ -74,6 +75,15 @@ export default function MoodFinder() {
   const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMood, setActiveMood] = useState("hype");
+
+  useEffect(() => {
+    updatePageSeo({
+      title: "Anime Mood Finder — What Should I Watch? | Animenova",
+      description:
+        "Pick your mood — Hype Action, Chill Comedy, Dark Thriller, Short Binge, or Top Movies — and start watching on Animenova.",
+      canonicalPath: "/mood",
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;

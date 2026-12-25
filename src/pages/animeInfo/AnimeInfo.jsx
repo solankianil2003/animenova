@@ -23,6 +23,7 @@ import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
 import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
 import Voiceactor from "@/src/components/voiceactor/Voiceactor";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 
 function InfoItem({ label, value, isProducer = true }) {
   if (!value || (Array.isArray(value) && value.length === 0) || value === "N/A") {
@@ -131,13 +132,44 @@ function AnimeInfo({ random = false }) {
     }
   }, [id, random]);
   useEffect(() => {
-    if (animeInfo && location.pathname === `/detail/${animeInfo.id}`) {
-      document.title = `Watch ${animeInfo.title} English Sub/Dub online Free on ${website_name}`;
+    if (animeInfo) {
+      const origin = window.location.origin;
+      const synopsis =
+        animeInfo?.animeInfo?.Overview ||
+        `Watch ${animeInfo.title} English Sub and Dub online in HD on ${website_name}.`;
+      const genres = Array.isArray(animeInfo?.animeInfo?.Genres)
+        ? animeInfo.animeInfo.Genres
+        : [];
+      updatePageSeo({
+        title: `Watch ${animeInfo.title} English Sub/Dub Online Free | ${website_name}`,
+        description: synopsis,
+        keywords: `${animeInfo.title}, ${
+          animeInfo.japanese_title || ""
+        }, watch ${animeInfo.title} online, ${genres.join(", ")}, ${website_name}`,
+        image: animeInfo.poster,
+        type: "video.tv_show",
+        canonicalPath: `/detail/${animeInfo.id || id}`,
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "TVSeries",
+          name: animeInfo.title,
+          alternateName: animeInfo.japanese_title || undefined,
+          description: synopsis,
+          image: animeInfo.poster,
+          genre: genres,
+          url: `${origin}/detail/${animeInfo.id || id}`,
+          aggregateRating: animeInfo?.animeInfo?.["MAL Score"]
+            ? {
+                "@type": "AggregateRating",
+                ratingValue: animeInfo.animeInfo["MAL Score"],
+                bestRating: "10",
+                ratingCount: 100,
+              }
+            : undefined,
+        },
+      });
     }
-    return () => {
-      document.title = `${website_name} | Free anime streaming platform`;
-    };
-  }, [animeInfo]);
+  }, [animeInfo, id]);
   if (loading) return <Loader type="animeInfo" />;
   if (error) {
     return <Error />;

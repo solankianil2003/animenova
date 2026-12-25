@@ -9,6 +9,7 @@ import {
   getEpisodeReminders,
   toggleEpisodeReminder,
 } from "@/src/utils/reminders.utils";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 
 function buildWeekDays() {
   const days = [];
@@ -63,6 +64,15 @@ export default function SchedulePage() {
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     setHoveredKey(null);
   };
+
+  useEffect(() => {
+    updatePageSeo({
+      title: "Anime Release Schedule & Countdown | Animenova",
+      description:
+        "Check upcoming anime episode release times in your local timezone on Animenova and set 1-tap episode reminders.",
+      canonicalPath: "/schedule",
+    });
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);

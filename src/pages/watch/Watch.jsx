@@ -58,6 +58,7 @@ import {
   getWatchedEpisodes,
   markEpisodeWatched,
 } from "@/src/utils/watchedEpisodes.utils";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 
 export default function Watch() {
   const location = useLocation();
@@ -148,13 +149,32 @@ export default function Watch() {
 
   useEffect(() => {
     if (animeInfo) {
-      document.title = `Watch ${animeInfo.title} English Sub/Dub online Free on ${website_name}`;
+      const epText = activeEpisodeNum ? `Episode ${activeEpisodeNum}` : "Online";
+      const origin = window.location.origin;
+      updatePageSeo({
+        title: `Watch ${animeInfo.title} ${epText} Sub/Dub | ${website_name}`,
+        description:
+          animeInfo?.animeInfo?.Overview ||
+          `Stream ${animeInfo.title} ${epText} in HD Sub and Dub on ${website_name}.`,
+        keywords: `watch ${animeInfo.title} ${epText}, ${animeInfo.title} sub, ${animeInfo.title} dub, ${website_name}`,
+        image: animeInfo.poster,
+        type: "video.episode",
+        canonicalPath: `/watch/${animeId}`,
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: `${animeInfo.title} - ${epText}`,
+          description:
+            animeInfo?.animeInfo?.Overview ||
+            `Watch ${animeInfo.title} ${epText} on ${website_name}.`,
+          thumbnailUrl: animeInfo.poster,
+          embedUrl: `${origin}/watch/${animeId}${episodeId ? `?ep=${episodeId}` : ""}`,
+          uploadDate: new Date().toISOString().split("T")[0],
+        },
+      });
     }
-    return () => {
-      document.title = `${website_name} | Free anime streaming platform`;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animeId]);
+  }, [animeId, animeInfo, activeEpisodeNum, episodeId]);
 
   useEffect(() => {
     setReminded(isReminderSet(animeId));

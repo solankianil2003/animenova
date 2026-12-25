@@ -22,6 +22,7 @@ import IframePlayer from "@/src/components/player/IframePlayer";
 import Player from "@/src/components/player/Player";
 import { useWatch } from "@/src/hooks/useWatch";
 import BouncingLoader from "@/src/components/ui/bouncingloader/Bouncingloader";
+import { updatePageSeo } from "@/src/utils/seo.utils";
 
 function TvPlayerStage({ session, onExit }) {
   const {
@@ -269,6 +270,18 @@ export default function TvCast() {
     }
     setShowInstallHelp((prev) => !prev);
   };
+
+  useEffect(() => {
+    updatePageSeo({
+      title: routeCode
+        ? `Animenova TV · Room ${routeCode}`
+        : "Animenova TV — Stream Anime on Your Smart TV",
+      description:
+        "Pair your Smart TV with your mobile phone using a 6-digit code and watch anime fullscreen on Animenova TV.",
+      robots: routeCode ? "noindex, nofollow" : "index, follow",
+      canonicalPath: "/tv",
+    });
+  }, [routeCode]);
 
   useEffect(() => {
     if (!routeCode) {

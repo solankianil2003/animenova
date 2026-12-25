@@ -1,5 +1,8 @@
+import Peer from "peerjs";
+
 const LOCAL_TV_KEY = "animenova_tv_cast_sessions_v1";
 const CHANNEL_NAME = "animenova-tv-cast";
+const PEER_PREFIX = "animenova-tv-";
 
 function readLocalSessions() {
   try {
@@ -37,6 +40,86 @@ export function subscribeTvCastUpdates(code, onUpdate) {
   return () => ch.close();
 }
 
+/**
+ * Starts a WebRTC PeerJS host on Mobile/Desktop controller so TV can connect
+ * directly across any network (including Vercel) without needing a shared DB.
+ */
+export function startTvCastHost(initialSession, { onConnected, onSessionSync } = {}) {
+  let latestSession = { ...initialSession };
+  const conns = new Set();
+  const peer = new Peer(`${PEER_PREFIX}${initialSession.code}`);
+
+  peer.on("connection", (conn) => {
+    conns.add(conn);
+    conn.on("open", () => {
+      latestSession = { ...latestSession, connected: true, updatedAt: Date.now() };
+      writeLocalSession(latestSession);
+      conn.send({ type: "session:sync", session: latestSession });
+      onConnected?.(latestSession);
+      onSessionSync?.(latestSession);
+    });
+    conn.on("close", () => {
+      conns.delete(conn);
+    });
+  });
+
+  return {
+    pushUpdate(nextSession) {
+      latestSession = { ...nextSession, connected: conns.size > 0 || nextSession.connected };
+      writeLocalSession(latestSession);
+      conns.forEach((conn) => {
+        if (conn.open) {
+          conn.send({ type: "session:sync", session: latestSession });
+        }
+      });
+    },
+    destroy() {
+      const stopped = { ...latestSession, action: "stop", updatedAt: Date.now() };
+      conns.forEach((conn) => {
+        if (conn.open) {
+          conn.send({ type: "session:sync", session: stopped });
+        }
+        conn.close();
+      });
+      conns.clear();
+      peer.destroy();
+    },
+  };
+}
+
+/**
+ * Connects TV receiver to Mobile/Desktop PeerJS host in real time.
+ */
+export function connectTvCastClient(code, { onSession, onError } = {}) {
+  const peer = new Peer();
+  let conn = null;
+  let destroyed = false;
+
+  peer.on("open", () => {
+    if (destroyed) return;
+    conn = peer.connect(`${PEER_PREFIX}${code}`, { reliable: true });
+    conn.on("data", (msg) => {
+      if (msg?.type === "session:sync" && msg.session) {
+        writeLocalSession(msg.session);
+        onSession?.(msg.session);
+      }
+    });
+    conn.on("error", (err) => {
+      onError?.(err);
+    });
+  });
+
+  peer.on("error", (err) => {
+    onError?.(err);
+  });
+
+  return () => {
+    destroyed = true;
+    conn?.close();
+    peer.destroy();
+  };
+}
+
 export async function createTvCastSession(payload) {
   try {
     const res = await fetch("/tv-cast-api/create", {
@@ -55,7 +138,6 @@ export async function createTvCastSession(payload) {
     // fallback below
   }
 
-  // Fallback: generate fresh random 6-digit code locally
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const session = {
     code,

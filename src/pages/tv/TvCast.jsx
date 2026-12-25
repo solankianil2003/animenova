@@ -4,12 +4,15 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
   faClosedCaptioning,
+  faCompress,
+  faExpand,
   faMicrophone,
   faPause,
   faPlay,
   faTv,
 } from "@fortawesome/free-solid-svg-icons";
 import {
+  connectTvCastClient,
   getTvCastSession,
   subscribeTvCastUpdates,
 } from "@/src/utils/tvCast.utils";
@@ -39,6 +42,28 @@ function TvPlayerStage({ session, onExit }) {
   } = useWatch(session.slugId || session.animeId, session.episodeId);
 
   const stageRef = useRef(null);
+  const [isTvFullscreen, setIsTvFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFs = () => setIsTvFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  const toggleTvFullscreen = async () => {
+    const el = stageRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore fullscreen permission error
+    }
+  };
 
   // Sync incoming remote episode/server changes from mobile
   useEffect(() => {
@@ -117,18 +142,39 @@ function TvPlayerStage({ session, onExit }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onExit}
-          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition"
-        >
-          <FontAwesomeIcon icon={faArrowLeft} />
-          <span>Exit TV</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTvFullscreen}
+            className="px-3 py-1.5 rounded-lg bg-[#ffe0a6] hover:bg-[#ffd27d] text-black text-xs font-bold flex items-center gap-1.5 transition"
+          >
+            <FontAwesomeIcon icon={isTvFullscreen ? faCompress : faExpand} />
+            <span>{isTvFullscreen ? "Exit Fullscreen" : "Fullscreen TV"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+            <span>Exit TV</span>
+          </button>
+        </div>
       </div>
 
       {/* Fullscreen Video Area */}
       <div className="relative flex-1 w-full h-full bg-black">
+        {session.action === "pause" && isIframeServer && (
+          <div className="absolute inset-0 z-20 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-center p-6">
+            <div className="w-16 h-16 rounded-full bg-[#ffe0a6]/20 border border-[#ffe0a6]/50 flex items-center justify-center text-[#ffe0a6] text-2xl">
+              <FontAwesomeIcon icon={faPause} />
+            </div>
+            <p className="text-xl font-bold text-white">Paused from Mobile</p>
+            <p className="text-xs text-gray-300">
+              Tap &quot;Play on TV&quot; on your mobile remote to resume.
+            </p>
+          </div>
+        )}
         {!buffering ? (
           isIframeServer ? (
             <IframePlayer
@@ -186,13 +232,11 @@ export default function TvCast() {
     }
 
     let active = true;
-    const loadSession = async () => {
-      const data = await getTvCastSession(routeCode, { isTv: true });
+    let receivedPeer = false;
+
+    const handleIncoming = (data) => {
       if (!active) return;
-      if (!data) {
-        setError("TV code invalid or expired. Generate a new code from mobile.");
-        setSession(null);
-      } else if (data.action === "stop") {
+      if (data.action === "stop") {
         setError("Casting stopped from mobile device.");
         setSession(null);
       } else {
@@ -202,22 +246,38 @@ export default function TvCast() {
       setLoading(false);
     };
 
-    loadSession();
-    const interval = setInterval(loadSession, 1500);
-    const unsub = subscribeTvCastUpdates(routeCode, (updated) => {
-      if (!active) return;
-      if (updated.action === "stop") {
-        setError("Casting stopped from mobile device.");
-        setSession(null);
-      } else {
-        setSession(updated);
-      }
+    const disconnectPeer = connectTvCastClient(routeCode, {
+      onSession: (data) => {
+        receivedPeer = true;
+        handleIncoming(data);
+      },
     });
+
+    const loadSession = async () => {
+      const data = await getTvCastSession(routeCode, { isTv: true });
+      if (!active) return;
+      if (data) {
+        handleIncoming(data);
+      } else if (!receivedPeer) {
+        // Give PeerJS a moment to connect across devices before showing error
+        setTimeout(() => {
+          if (active && !receivedPeer) {
+            setError("TV code invalid or expired. Generate a new code from mobile.");
+            setLoading(false);
+          }
+        }, 3500);
+      }
+    };
+
+    loadSession();
+    const interval = setInterval(loadSession, 2500);
+    const unsub = subscribeTvCastUpdates(routeCode, handleIncoming);
 
     return () => {
       active = false;
       clearInterval(interval);
       unsub();
+      disconnectPeer();
     };
   }, [routeCode]);
 

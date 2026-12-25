@@ -36,6 +36,7 @@ import {
   disconnectTvCastSession,
   getTvCastSession,
   sendTvCastControl,
+  startTvCastHost,
   subscribeTvCastUpdates,
 } from "@/src/utils/tvCast.utils";
 import {
@@ -55,6 +56,7 @@ export default function Watch() {
   const { user, openAuthModal } = useAuth();
   const isFirstSet = useRef(true);
   const playerContainerRef = useRef(null);
+  const tvHostRef = useRef(null);
   const [showNextEpisodeSchedule, setShowNextEpisodeSchedule] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
   const [lightsOff, setLightsOff] = useState(false);
@@ -141,20 +143,30 @@ export default function Watch() {
     setViewCount(count);
   }, [animeId, episodeId]);
 
-  // Poll & subscribe to TV Cast session status when casting is active
+  // Start PeerJS host + poll/subscribe TV Cast session when casting is active
   useEffect(() => {
     if (!tvSession?.code) return;
     let active = true;
+
+    const host = startTvCastHost(tvSession, {
+      onConnected: (synced) => {
+        if (active) setTvSession(synced);
+      },
+    });
+    tvHostRef.current = host;
+
     const sync = async () => {
       const latest = await getTvCastSession(tvSession.code);
       if (!active || !latest) return;
       if (latest.action === "stop") {
         setTvSession(null);
       } else {
-        setTvSession(latest);
+        setTvSession((prev) =>
+          prev ? { ...latest, connected: prev.connected || latest.connected } : latest
+        );
       }
     };
-    const interval = setInterval(sync, 2000);
+    const interval = setInterval(sync, 2500);
     const unsub = subscribeTvCastUpdates(tvSession.code, (updated) => {
       if (!active) return;
       if (updated.action === "stop") {
@@ -167,19 +179,25 @@ export default function Watch() {
       active = false;
       clearInterval(interval);
       unsub();
+      host.destroy();
+      tvHostRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tvSession?.code]);
 
   // Push episode / server changes to TV automatically while casting
   useEffect(() => {
     if (!tvSession?.code || !episodeId) return;
-    sendTvCastControl(tvSession.code, {
+    const patch = {
       episodeId,
       episodeNum: activeEpisodeNum || 1,
       serverType: activeServerType || "sub",
       serverName: activeServerName || "HD-1",
-    }).then((updated) => {
-      if (updated) setTvSession(updated);
+    };
+    sendTvCastControl(tvSession.code, patch).then((updated) => {
+      const next = updated || { ...tvSession, ...patch, updatedAt: Date.now() };
+      tvHostRef.current?.pushUpdate(next);
+      setTvSession((prev) => (prev ? { ...prev, ...next } : next));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episodeId, activeServerType, activeServerName]);
@@ -392,7 +410,16 @@ export default function Watch() {
                           tvSession.code,
                           { action: nextAction }
                         );
-                        if (updated) setTvSession(updated);
+                        const next =
+                          updated || {
+                            ...tvSession,
+                            action: nextAction,
+                            updatedAt: Date.now(),
+                          };
+                        tvHostRef.current?.pushUpdate(next);
+                        setTvSession((prev) =>
+                          prev ? { ...prev, ...next } : next
+                        );
                       }}
                       onSwitchServerType={(type) => {
                         setActiveServerType(type);

@@ -349,8 +349,12 @@ export default function TvCast() {
   return (
     <div className="min-h-screen w-full bg-[#0b0c14] text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-[#14141f] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center gap-5">
-        <div className="w-14 h-14 rounded-2xl bg-[#ffe0a6]/15 border border-[#ffe0a6]/40 flex items-center justify-center text-[#ffe0a6] text-2xl">
-          <FontAwesomeIcon icon={faTv} />
+        <div className="w-16 h-16 rounded-2xl bg-[#0b0c14] border border-[#ffe0a6]/40 flex items-center justify-center overflow-hidden shadow-lg">
+          <img
+            src="/tv-icon-192.png"
+            alt="Animenova TV"
+            className="w-12 h-12 object-contain"
+          />
         </div>
 
         <div>

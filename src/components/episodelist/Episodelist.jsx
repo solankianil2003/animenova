@@ -15,6 +15,7 @@ function Episodelist({
   onEpisodeClick,
   currentEpisode,
   totalEpisodes,
+  watchedIds = new Set(),
 }) {
   const { language } = useLanguage();
   const listContainerRef = useRef(null);
@@ -26,6 +27,12 @@ function Episodelist({
   const [activeRange, setActiveRange] = useState("1-100");
   const [searchedEpisode, setSearchedEpisode] = useState(null);
   const [searchInput, setSearchInput] = useState("");
+  const [hideFillers, setHideFillers] = useState(false);
+
+  const hasFillers = Boolean(episodes?.some((ep) => ep?.filler));
+  const visibleEpisodes = hideFillers
+    ? (episodes || []).filter((ep) => !ep?.filler)
+    : episodes || [];
 
   const activeEpisodeObj = episodes?.find(
     (item) => item?.id.match(/ep=(\d+)/)?.[1] === currentEpisode
@@ -143,11 +150,26 @@ function Episodelist({
             <span>List of episodes</span>
             {episodes?.length > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-semibold text-[#ffe0a6]">
-                {episodes.length}
+                {visibleEpisodes.length}
               </span>
             )}
           </h2>
-          {totalEpisodes > 100 && (
+          <div className="flex items-center gap-1.5">
+            {hasFillers && (
+              <button
+                type="button"
+                onClick={() => setHideFillers((prev) => !prev)}
+                className={`px-2 py-1 rounded text-[10.5px] font-bold border transition ${
+                  hideFillers
+                    ? "bg-[#ffe0a6] text-black border-[#ffe0a6]"
+                    : "bg-white/5 text-gray-300 border-white/10 hover:bg-white/10"
+                }`}
+                title="Hide filler episodes"
+              >
+                {hideFillers ? "Fillers Hidden" : "Hide Fillers"}
+              </button>
+            )}
+            {totalEpisodes > 100 && (
             <div className="relative" ref={dropDownRef}>
               <button
                 type="button"
@@ -181,6 +203,7 @@ function Episodelist({
               )}
             </div>
           )}
+          </div>
         </div>
 
         {/* Always-available Find num search bar */}
@@ -219,11 +242,12 @@ function Episodelist({
       >
         {totalEpisodes > 30 ? (
           <div className="p-3 grid grid-cols-5 gap-1.5 max-[1279px]:grid-cols-10 max-[860px]:grid-cols-8 max-[575px]:grid-cols-6 max-[400px]:grid-cols-5">
-            {episodes
+            {visibleEpisodes
               .slice(selectedRange[0] - 1, selectedRange[1])
               .map((item, index) => {
                 const episodeNumber = item?.id.match(/ep=(\d+)/)?.[1];
                 const isActive = currentEpisode === episodeNumber;
+                const isWatched = watchedIds.has(String(episodeNumber));
                 const isSearched = searchedEpisode === item?.id;
                 const epLabel = item?.episode_no || index + selectedRange[0];
 
@@ -232,14 +256,18 @@ function Episodelist({
                     type="button"
                     key={item?.id}
                     ref={isActive ? activeEpisodeRef : null}
-                    title={
+                    title={`${
                       language === "EN" ? item?.title : item?.japanese_title
-                    }
-                    className={`flex items-center justify-center rounded-md h-[34px] text-[12px] font-semibold transition border ${
+                    }${item?.filler ? " (Filler)" : ""}${
+                      isWatched ? " ✓ Watched" : ""
+                    }`}
+                    className={`relative flex items-center justify-center rounded-md h-[34px] text-[12px] font-semibold transition border ${
                       isActive
                         ? "bg-[#ffe0a6] text-black border-[#ffe0a6] font-bold shadow-sm"
                         : item?.filler
                         ? "bg-[#4f3b36] text-amber-200 border-amber-400/20 hover:bg-[#664b44]"
+                        : isWatched
+                        ? "bg-[#1a2420] text-emerald-300 border-emerald-500/25 hover:bg-[#23322c]"
                         : "bg-[#222233] text-gray-300 border-white/5 hover:bg-[#2d2d44] hover:text-white"
                     } ${isSearched ? "glow-animation ring-2 ring-[#ffe0a6]" : ""}`}
                     onClick={() => {
@@ -250,15 +278,21 @@ function Episodelist({
                     }}
                   >
                     {epLabel}
+                    {isWatched && !isActive && (
+                      <span className="absolute top-0.5 right-1 text-[8px] text-emerald-400">
+                        ✓
+                      </span>
+                    )}
                   </button>
                 );
               })}
           </div>
         ) : (
           <div className="flex flex-col divide-y divide-white/5">
-            {episodes?.map((item, index) => {
+            {visibleEpisodes?.map((item, index) => {
               const episodeNumber = item?.id.match(/ep=(\d+)/)?.[1];
               const isActive = currentEpisode === episodeNumber;
+              const isWatched = watchedIds.has(String(episodeNumber));
               const isSearched = searchedEpisode === item?.id;
               const epTitle =
                 language === "EN" ? item?.title : item?.japanese_title;
@@ -274,7 +308,7 @@ function Episodelist({
                       setSearchedEpisode(null);
                     }
                   }}
-                  className={`w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition group ${
+                  className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 transition group ${
                     isActive
                       ? "bg-[#ffe0a6]/15 border-l-2 border-[#ffe0a6] text-[#ffe0a6]"
                       : index % 2 === 0
@@ -296,6 +330,18 @@ function Episodelist({
                   <span className="flex-1 text-[13px] font-medium line-clamp-1">
                     {epTitle || `Episode ${index + 1}`}
                   </span>
+                  {item?.filler && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold uppercase shrink-0">
+                      Filler
+                    </span>
+                  )}
+                  {isWatched && !isActive && (
+                    <FontAwesomeIcon
+                      icon={faCheck}
+                      title="Watched"
+                      className="text-[11px] text-emerald-400 shrink-0"
+                    />
+                  )}
                   {isActive && (
                     <FontAwesomeIcon
                       icon={faCirclePlay}

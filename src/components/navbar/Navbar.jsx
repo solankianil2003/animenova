@@ -20,6 +20,10 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { useAuth } from "@/src/context/AuthContext";
+import {
+  getEpisodeReminders,
+  toggleEpisodeReminder,
+} from "@/src/utils/reminders.utils";
 import { Link, useLocation } from "react-router-dom";
 import Sidebar from "../sidebar/Sidebar";
 import { SearchProvider } from "@/src/context/SearchContext";
@@ -43,9 +47,11 @@ function Navbar() {
     useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [reminders, setReminders] = useState(() => getEpisodeReminders());
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
-  const unreadCount = (notifications || []).filter((n) => !n.read).length;
+  const unreadCount =
+    (notifications || []).filter((n) => !n.read).length + reminders.length;
   const [isNotHomePage, setIsNotHomePage] = useState(
     location.pathname !== "/" && location.pathname !== "/home"
   );
@@ -80,10 +86,15 @@ function Navbar() {
     document.addEventListener("mousedown", handleOutsideClick);
     document.addEventListener("touchstart", handleOutsideClick);
     document.addEventListener("keydown", handleKeyDown);
+    const syncReminders = () => setReminders(getEpisodeReminders());
+    window.addEventListener("animenova:reminders-changed", syncReminders);
+    window.addEventListener("storage", syncReminders);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("touchstart", handleOutsideClick);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("animenova:reminders-changed", syncReminders);
+      window.removeEventListener("storage", syncReminders);
     };
   }, []);
 
@@ -232,8 +243,49 @@ function Navbar() {
                           View all
                         </Link>
                       </div>
-                      <div className="max-h-60 overflow-y-auto divide-y divide-white/5">
-                        {(notifications || []).length === 0 ? (
+                      <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
+                        {reminders.length > 0 && (
+                          <div className="bg-[#0e1019]/70">
+                            <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                              Episode Reminders ({reminders.length})
+                            </p>
+                            {reminders.slice(0, 5).map((r) => (
+                              <div
+                                key={r.id}
+                                className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-white/5"
+                              >
+                                <Link
+                                  to={`/watch/${r.id}`}
+                                  onClick={() => setNotifOpen(false)}
+                                  className="min-w-0 flex-1"
+                                >
+                                  <p className="text-xs font-semibold text-white truncate hover:text-[#ffe0a6]">
+                                    {r.title}
+                                  </p>
+                                  <p className="text-[10.5px] text-gray-400">
+                                    {r.episodeNo
+                                      ? `Episode ${r.episodeNo}`
+                                      : "Upcoming"}
+                                    {r.airTime ? ` • ${r.airTime}` : ""}
+                                  </p>
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const { list } = toggleEpisodeReminder(r);
+                                    setReminders(list);
+                                  }}
+                                  className="text-xs text-gray-400 hover:text-red-400 px-1"
+                                  title="Remove reminder"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {(notifications || []).length === 0 &&
+                        reminders.length === 0 ? (
                           <p className="px-4 py-4 text-xs text-gray-400">
                             No notifications yet.
                           </p>

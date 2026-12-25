@@ -10,6 +10,7 @@ import Error from "@/src/components/error/Error.jsx";
 import { useHomeInfo } from "@/src/context/HomeInfoContext.jsx";
 import Schedule from "@/src/components/schedule/Schedule";
 import ContinueWatching from "@/src/components/continue/ContinueWatching";
+import ResumePill from "@/src/components/continue/ResumePill";
 import ShareBar from "@/src/components/sharebar/ShareBar";
 
 function Home() {
@@ -77,6 +78,7 @@ function Home() {
           </div>
         </div>
       </div>
+      <ResumePill />
     </>
   );
 }

@@ -50,6 +50,10 @@ import {
   isReminderSet,
   toggleEpisodeReminder,
 } from "@/src/utils/reminders.utils";
+import {
+  getWatchedEpisodes,
+  markEpisodeWatched,
+} from "@/src/utils/watchedEpisodes.utils";
 
 export default function Watch() {
   const location = useLocation();
@@ -72,6 +76,7 @@ export default function Watch() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [countdownText, setCountdownText] = useState(null);
   const [reminded, setReminded] = useState(false);
+  const [watchedIds, setWatchedIds] = useState(new Set());
 
   const {
     buffering,
@@ -203,7 +208,14 @@ export default function Watch() {
     if (!animeId || !episodeId) return;
     const count = recordWatchView(animeId, episodeId);
     setViewCount(count);
+    const updatedWatched = markEpisodeWatched(animeId, episodeId);
+    setWatchedIds(new Set(updatedWatched.map(String)));
   }, [animeId, episodeId]);
+
+  useEffect(() => {
+    if (!animeId) return;
+    setWatchedIds(new Set(getWatchedEpisodes(animeId).map(String)));
+  }, [animeId]);
 
   // Start PeerJS host + poll/subscribe TV Cast session when casting is active
   useEffect(() => {
@@ -409,6 +421,7 @@ export default function Watch() {
                   currentEpisode={episodeId}
                   onEpisodeClick={(id) => setEpisodeId(id)}
                   totalEpisodes={totalEpisodes}
+                  watchedIds={watchedIds}
                 />
               )}
             </div>

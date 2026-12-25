@@ -37,6 +37,7 @@ export function toggleEpisodeReminder(item) {
   }
   try {
     localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("animenova:reminders-changed"));
   } catch {
     // ignore storage quota errors
   }

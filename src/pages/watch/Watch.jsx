@@ -30,6 +30,14 @@ import { useAuth } from "@/src/context/AuthContext";
 import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
 import ShareBar from "@/src/components/sharebar/ShareBar";
+import TvCastRemote from "@/src/components/tvcast/TvCastRemote";
+import {
+  createTvCastSession,
+  disconnectTvCastSession,
+  getTvCastSession,
+  sendTvCastControl,
+  subscribeTvCastUpdates,
+} from "@/src/utils/tvCast.utils";
 import {
   formatViewCount,
   recordWatchView,
@@ -51,6 +59,7 @@ export default function Watch() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [lightsOff, setLightsOff] = useState(false);
   const [viewCount, setViewCount] = useState(0);
+  const [tvSession, setTvSession] = useState(null);
 
   const {
     buffering,
@@ -131,6 +140,49 @@ export default function Watch() {
     const count = recordWatchView(animeId, episodeId);
     setViewCount(count);
   }, [animeId, episodeId]);
+
+  // Poll & subscribe to TV Cast session status when casting is active
+  useEffect(() => {
+    if (!tvSession?.code) return;
+    let active = true;
+    const sync = async () => {
+      const latest = await getTvCastSession(tvSession.code);
+      if (!active || !latest) return;
+      if (latest.action === "stop") {
+        setTvSession(null);
+      } else {
+        setTvSession(latest);
+      }
+    };
+    const interval = setInterval(sync, 2000);
+    const unsub = subscribeTvCastUpdates(tvSession.code, (updated) => {
+      if (!active) return;
+      if (updated.action === "stop") {
+        setTvSession(null);
+      } else {
+        setTvSession(updated);
+      }
+    });
+    return () => {
+      active = false;
+      clearInterval(interval);
+      unsub();
+    };
+  }, [tvSession?.code]);
+
+  // Push episode / server changes to TV automatically while casting
+  useEffect(() => {
+    if (!tvSession?.code || !episodeId) return;
+    sendTvCastControl(tvSession.code, {
+      episodeId,
+      episodeNum: activeEpisodeNum || 1,
+      serverType: activeServerType || "sub",
+      serverName: activeServerName || "HD-1",
+    }).then((updated) => {
+      if (updated) setTvSession(updated);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episodeId, activeServerType, activeServerName]);
 
   useEffect(() => {
     if (totalEpisodes !== null && totalEpisodes === 0) {
@@ -297,7 +349,61 @@ export default function Watch() {
                       : "h-[480px] max-[1400px]:h-[40vw] max-[1200px]:h-[48vw] max-[1024px]:h-[58vw] max-[600px]:h-[65vw]"
                   }`}
                 >
-                  {!buffering ? (
+                  {tvSession ? (
+                    <TvCastRemote
+                      session={tvSession}
+                      animeInfo={animeInfo}
+                      episodeNum={activeEpisodeNum}
+                      canPrev={
+                        episodes?.findIndex(
+                          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+                        ) > 0
+                      }
+                      canNext={
+                        episodes?.findIndex(
+                          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+                        ) <
+                        (episodes?.length || 0) - 1
+                      }
+                      onPrev={() => {
+                        const idx = episodes?.findIndex(
+                          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+                        );
+                        if (idx > 0) {
+                          const prevId =
+                            episodes[idx - 1].id.match(/ep=(\d+)/)?.[1];
+                          if (prevId) setEpisodeId(prevId);
+                        }
+                      }}
+                      onNext={() => {
+                        const idx = episodes?.findIndex(
+                          (ep) => ep.id.match(/ep=(\d+)/)?.[1] === episodeId
+                        );
+                        if (idx >= 0 && idx < episodes.length - 1) {
+                          const nextId =
+                            episodes[idx + 1].id.match(/ep=(\d+)/)?.[1];
+                          if (nextId) setEpisodeId(nextId);
+                        }
+                      }}
+                      onTogglePlayPause={async () => {
+                        const nextAction =
+                          tvSession.action === "pause" ? "play" : "pause";
+                        const updated = await sendTvCastControl(
+                          tvSession.code,
+                          { action: nextAction }
+                        );
+                        if (updated) setTvSession(updated);
+                      }}
+                      onSwitchServerType={(type) => {
+                        setActiveServerType(type);
+                      }}
+                      onDisconnect={async () => {
+                        const code = tvSession.code;
+                        setTvSession(null);
+                        await disconnectTvCastSession(code);
+                      }}
+                    />
+                  ) : !buffering ? (
                     ["hd-1", "hd-4"].includes(activeServerName.toLowerCase()) ? (
                       <IframePlayer
                         episodeId={episodeId}
@@ -359,7 +465,27 @@ export default function Watch() {
                     setIsExpanded={setIsExpanded}
                     lightsOff={lightsOff}
                     setLightsOff={setLightsOff}
-                    onFullscreen={handleFullscreen}
+                    isCasting={Boolean(tvSession)}
+                    onCastToTv={async () => {
+                      if (tvSession) {
+                        await disconnectTvCastSession(tvSession.code);
+                        setTvSession(null);
+                        return;
+                      }
+                      if (!animeInfo || !episodeId) return;
+                      const session = await createTvCastSession({
+                        animeId: animeInfo.data_id || animeId,
+                        slugId: animeInfo.id || animeId,
+                        title: animeInfo.title,
+                        japanese_title: animeInfo.japanese_title,
+                        poster: animeInfo.poster,
+                        episodeId,
+                        episodeNum: activeEpisodeNum || 1,
+                        serverType: activeServerType || "sub",
+                        serverName: activeServerName || "HD-1",
+                      });
+                      if (session) setTvSession(session);
+                    }}
                     onWatchTogether={async () => {
                       if (!user) {
                         openAuthModal("login");

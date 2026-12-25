@@ -4,9 +4,10 @@ import { defineConfig } from "vite"
 import { anikotoWebProxyPlugin } from "./lib/anikotoProxyPlugin.js"
 import { watch2getherPlugin } from "./lib/watch2getherPlugin.js"
 import { authPlugin } from "./lib/authPlugin.js"
+import { tvCastPlugin } from "./lib/tvCastPlugin.js"
 
 export default defineConfig({
-  plugins: [react(), anikotoWebProxyPlugin(), watch2getherPlugin(), authPlugin()],
+  plugins: [react(), anikotoWebProxyPlugin(), watch2getherPlugin(), authPlugin(), tvCastPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./"),

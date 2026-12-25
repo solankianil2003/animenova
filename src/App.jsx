@@ -21,6 +21,7 @@ import Watchlist from "./pages/watchlist/Watchlist";
 import Filter from "./pages/filter/Filter";
 import SchedulePage from "./pages/schedule/SchedulePage";
 import Profile from "./pages/profile/Profile";
+import TvCast from "./pages/tv/TvCast";
 import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
 
@@ -32,15 +33,17 @@ function App() {
     window.scrollTo(0, 0);
   }, [location]);
 
-  // Check if the current route is for the splash screen
+  // Check if the current route is for the splash screen or fullscreen TV receiver
   const isSplashScreen = location.pathname === "/";
+  const isTvScreen = location.pathname.startsWith("/cast-tv");
+  const hideChrome = isSplashScreen || isTvScreen;
 
   return (
     <AuthProvider>
       <HomeInfoProvider>
         <div className="app-container">
           <main className="content">
-            {!isSplashScreen && <Navbar />}
+            {!hideChrome && <Navbar />}
             <AuthModal />
           <Routes>
             <Route path="/" element={<SplashScreen />} />
@@ -55,6 +58,8 @@ function App() {
             <Route path="/filter" element={<Filter />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/cast-tv" element={<TvCast />} />
+            <Route path="/cast-tv/:code" element={<TvCast />} />
             <Route path="/random" element={<AnimeInfo random={true} />} />
             <Route path="/404-not-found-page" element={<Error error="404" />} />
             <Route path="/error-page" element={<Error />} />
@@ -82,7 +87,7 @@ function App() {
             {/* Catch-all route for 404 */}
             <Route path="*" element={<Error error="404" />} />
           </Routes>
-          {!isSplashScreen && <Footer />}
+          {!hideChrome && <Footer />}
         </main>
       </div>
     </HomeInfoProvider>

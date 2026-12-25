@@ -46,7 +46,8 @@ export default function WatchControls({
   setIsExpanded,
   lightsOff = false,
   setLightsOff,
-  onFullscreen,
+  onCastToTv,
+  isCasting = false,
 }) {
   const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(
     episodes?.findIndex(
@@ -109,17 +110,6 @@ export default function WatchControls({
             <span>{lightsOff ? "Light On" : "Light"}</span>
           </button>
         )}
-        {onFullscreen && (
-          <button
-            type="button"
-            onClick={onFullscreen}
-            className="px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 border bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition"
-            title="Toggle True Fullscreen"
-          >
-            <FontAwesomeIcon icon={faTv} />
-            <span>Fullscreen</span>
-          </button>
-        )}
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
@@ -155,6 +145,20 @@ export default function WatchControls({
             <FontAwesomeIcon icon={faForward} className="text-[11px]" />
           </button>
         </div>
+        {onCastToTv && (
+          <button
+            type="button"
+            onClick={onCastToTv}
+            className={`px-3 py-1 rounded-md text-[12px] font-semibold flex items-center gap-1.5 border transition ${
+              isCasting
+                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                : "bg-white/5 border-white/10 text-gray-200 hover:bg-[#ffe0a6]/15 hover:border-[#ffe0a6]/40 hover:text-[#ffe0a6]"
+            }`}
+          >
+            <FontAwesomeIcon icon={faTv} />
+            <span>{isCasting ? "Casting to TV" : "Cast to TV"}</span>
+          </button>
+        )}
         {onWatchTogether && (
           <button
             type="button"

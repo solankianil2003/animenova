@@ -9,6 +9,10 @@
       "destination": "/api/anikoto-web?__path=/:path*"
     },
     {
+      "source": "/tv-cast-api/:path*",
+      "destination": "/api/tv-cast?__path=/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

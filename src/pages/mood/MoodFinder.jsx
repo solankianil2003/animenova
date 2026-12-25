@@ -101,10 +101,7 @@ export default function MoodFinder() {
   }, [catalog, currentMood]);
 
   const handleSurpriseMe = () => {
-    if (recommendations.length === 0) return;
-    const pick =
-      recommendations[Math.floor(Math.random() * recommendations.length)];
-    if (pick?.id) navigate(`/watch/${pick.id}`);
+    navigate("/random");
   };
 
   return (
@@ -127,8 +124,7 @@ export default function MoodFinder() {
           <button
             type="button"
             onClick={handleSurpriseMe}
-            disabled={recommendations.length === 0}
-            className="px-4 py-2 rounded-xl bg-[#ffe0a6] hover:bg-[#ffd27d] disabled:opacity-40 text-black font-bold text-xs sm:text-sm flex items-center gap-2 transition"
+            className="px-4 py-2 rounded-xl bg-[#ffe0a6] hover:bg-[#ffd27d] text-black font-bold text-xs sm:text-sm flex items-center gap-2 transition"
           >
             <FontAwesomeIcon icon={faPlay} />
             <span>Surprise Me</span>

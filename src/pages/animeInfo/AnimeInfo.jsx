@@ -241,9 +241,9 @@ function AnimeInfo({ random = false }) {
                   <div className="dot mt-[1px] bg-white"></div>
                 </li>
               ))}
-              <p className="font-light text-[15px] text-gray-300 line-clamp-1 max-[575px]:leading-5">
+              <li className="font-light text-[15px] text-gray-300 line-clamp-1 max-[575px]:leading-5">
                 {language === "EN" ? title : japanese_title}
-              </p>
+              </li>
             </ul>
             <h1 className="text-4xl font-semibold max-[1200px]:text-3xl max-[575px]:text-2xl max-[575px]:text-center  max-[575px]:leading-7">
               {language === "EN" ? title : japanese_title}

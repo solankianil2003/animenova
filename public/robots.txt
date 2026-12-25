@@ -3,3 +3,5 @@ Allow: /
 Disallow: /profile
 Disallow: /watchlist
 Disallow: /tv/
+
+Sitemap: https://animenova.buzz/sitemap.xml

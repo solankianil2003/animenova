@@ -116,6 +116,11 @@ export default function IframePlayer({
       <iframe
         key={`${episodeId}-${servertype}-${serverName}-${iframeSrc}`}
         src={iframeSrc}
+        title={
+          animeInfo?.title
+            ? `${animeInfo.title} Episode ${episodeNum || 1} Player`
+            : "Animenova Video Player"
+        }
         allow="fullscreen *; autoplay *; encrypted-media *; picture-in-picture *"
         allowFullScreen
         webkitallowfullscreen="true"

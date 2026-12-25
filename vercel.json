@@ -1,5 +1,22 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.animenova.buzz"
+        }
+      ],
+      "destination": "https://animenova.buzz/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
     {
       "source": "/anikoto-api/:path*",
       "destination": "https://anikotoapi.site/:path*"

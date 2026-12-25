@@ -7,6 +7,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import BouncingLoader from "../ui/bouncingloader/Bouncingloader";
 import website_name from "@/src/config/website";
+import { useAuth } from "@/src/context/AuthContext";
 import "./Servers.css";
 import { useEffect } from "react";
 
@@ -25,6 +26,7 @@ function Servers({
   setActiveServerType,
   setActiveServerName,
 }) {
+  const { user } = useAuth();
   const subServers =
     servers?.filter((server) => server.type === "sub") || [];
   const dubServers =
@@ -33,25 +35,44 @@ function Servers({
     servers?.filter((server) => server.type === "raw") || [];
 
   useEffect(() => {
+    if (!servers || servers.length === 0) return;
+    const autoPref = user?.settings?.autoSelectLang;
+    const preferredType =
+      autoPref === "Only Dub"
+        ? "dub"
+        : autoPref === "Only Sub"
+        ? "sub"
+        : null;
+
+    if (preferredType) {
+      const prefMatch = servers.find((s) => s.type === preferredType);
+      if (prefMatch) {
+        setActiveServerId(prefMatch.data_id);
+        setActiveServerType(prefMatch.type);
+        setActiveServerName(prefMatch.serverName);
+        return;
+      }
+    }
+
     const savedServerName = localStorage.getItem("server_name");
     if (savedServerName) {
-      const matchingServer = servers?.find(
+      const matchingServer = servers.find(
         (server) => server.serverName === savedServerName
       );
 
       if (matchingServer) {
         setActiveServerId(matchingServer.data_id);
         setActiveServerType(matchingServer.type);
-      } else if (servers && servers.length > 0) {
+      } else {
         setActiveServerId(servers[0].data_id);
         setActiveServerType(servers[0].type);
       }
-    } else if (servers && servers.length > 0) {
+    } else {
       setActiveServerId(servers[0].data_id);
       setActiveServerType(servers[0].type);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [servers]);
+  }, [servers, user?.settings?.autoSelectLang]);
 
   const handleServerSelect = (server) => {
     setActiveServerId(server.data_id);

@@ -7,12 +7,14 @@ import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { FaHistory, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useLanguage } from "@/src/context/LanguageContext";
+import { useAuth } from "@/src/context/AuthContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
 
 const ContinueWatching = () => {
   const [watchList, setWatchList] = useState([]);
   const { language } = useLanguage();
+  const { user } = useAuth();
   const swiperRef = useRef(null);
 
   useEffect(() => {
@@ -34,6 +36,7 @@ const ContinueWatching = () => {
     });
   };
 
+  if (user?.settings?.showContinueOnHome === false) return null;
   if (memoizedWatchList.length === 0) return null;
 
   return (

@@ -21,17 +21,11 @@ import CategoryCard from "@/src/components/categorycard/CategoryCard";
 import MemberLayout from "@/src/components/member/MemberLayout";
 
 const DEFAULT_SETTINGS = {
-  watchlistVisibility: "Everyone",
-  watchingVisibility: "Friends",
   showContinueOnHome: true,
   animeNameLang: "English",
   autoSelectLang: "Sub & Dub",
-  episodeNotifs: "Sub & Dub",
-  communityNotifs: true,
   autoPlay: true,
   autoNext: true,
-  autoLoadComments: true,
-  skipSeconds: 5,
   autoSkipIntroOutro: true,
 };
 
@@ -547,64 +541,18 @@ export default function Profile() {
         </div>
       )}
 
-      {/* 6. SETTINGS TAB (exact anikoto.cz/member/users/settings) */}
+      {/* 6. SETTINGS TAB */}
       {activeSection === "settings" && (
         <form
           onSubmit={handleSaveSettings}
           className="bg-[#141622] border border-white/10 rounded-xl p-6 flex flex-col gap-5"
         >
-          <h2 className="text-lg font-bold text-white">Privacy</h2>
+          <h2 className="text-lg font-bold text-white">Playback &amp; Display Settings</h2>
           {settingsMsg && (
             <div className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs px-3 py-2 rounded-lg">
               {settingsMsg}
             </div>
           )}
-
-          {[
-            {
-              label: "Who can see your watchlist",
-              key: "watchlistVisibility",
-              options: ["Everyone", "Friends", "Nobody"],
-              help: "Controls who can view your saved anime lists on your public profile.",
-            },
-            {
-              label: "Who can see what you're watching",
-              key: "watchingVisibility",
-              options: ["Everyone", "Friends", "Nobody"],
-              help: "Controls visibility of your active watching status.",
-            },
-          ].map((row) => (
-            <div
-              key={row.key}
-              className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 items-start max-[700px]:grid-cols-1 max-[700px]:gap-1.5"
-            >
-              <label className="text-xs text-gray-300 font-medium">
-                {row.label}
-              </label>
-              <div>
-                <div className="flex flex-wrap gap-5 text-xs">
-                  {row.options.map((opt) => (
-                    <label
-                      key={opt}
-                      className="flex items-center gap-2 cursor-pointer text-gray-200"
-                    >
-                      <input
-                        type="radio"
-                        name={row.key}
-                        checked={settings[row.key] === opt}
-                        onChange={() =>
-                          setSettings((s) => ({ ...s, [row.key]: opt }))
-                        }
-                        className="accent-[#ffe0a6]"
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  ))}
-                </div>
-                <p className="text-[11px] text-gray-500 mt-1">{row.help}</p>
-              </div>
-            </div>
-          ))}
 
           <div className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 items-center max-[700px]:grid-cols-1 max-[700px]:gap-1.5">
             <label className="text-xs text-gray-300 font-medium">
@@ -634,12 +582,6 @@ export default function Profile() {
               key: "autoSelectLang",
               options: ["Sub & Dub", "Only Sub", "Only Dub"],
               help: "Preferred audio track when opening episodes.",
-            },
-            {
-              label: "Episode notifications",
-              key: "episodeNotifs",
-              options: ["Sub & Dub", "Only Sub", "Only Dub"],
-              help: "Receive notifications for new episodes in your preferred language.",
             },
           ].map((row) => (
             <div
@@ -677,14 +619,8 @@ export default function Profile() {
           ))}
 
           {[
-            {
-              label: "Community comment notifications",
-              key: "communityNotifs",
-              help: "Notify when someone replies to your comments.",
-            },
             { label: "Auto play", key: "autoPlay" },
             { label: "Auto next", key: "autoNext" },
-            { label: "Auto load comments", key: "autoLoadComments" },
           ].map((toggle) => (
             <div
               key={toggle.key}
@@ -713,30 +649,6 @@ export default function Profile() {
               </div>
             </div>
           ))}
-
-          <div className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 items-start max-[700px]:grid-cols-1 max-[700px]:gap-1.5">
-            <label className="text-xs text-gray-300 font-medium pt-1.5">
-              Skip seconds
-            </label>
-            <div>
-              <input
-                type="number"
-                min={1}
-                max={60}
-                value={settings.skipSeconds}
-                onChange={(e) =>
-                  setSettings((s) => ({
-                    ...s,
-                    skipSeconds: Number(e.target.value) || 5,
-                  }))
-                }
-                className="w-24 bg-[#0c0d14] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-[#ffe0a6]"
-              />
-              <p className="text-[11px] text-gray-500 mt-1">
-                Seek forward/backward seconds when pressing J or L key.
-              </p>
-            </div>
-          </div>
 
           <div className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 items-start max-[700px]:grid-cols-1 max-[700px]:gap-1.5">
             <label className="text-xs text-gray-300 font-medium">

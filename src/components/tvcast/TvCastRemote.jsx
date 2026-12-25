@@ -1,9 +1,11 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBackward,
   faCheck,
+  faCircleInfo,
   faCopy,
   faExternalLinkAlt,
   faForward,
@@ -46,25 +48,25 @@ export default function TvCastRemote({
   };
 
   return (
-    <div className="w-full h-full bg-gradient-to-br from-[#121320] via-[#0e0f18] to-[#181528] text-white p-4 sm:p-6 flex flex-col justify-between gap-4 overflow-y-auto">
+    <div className="w-full h-full bg-gradient-to-br from-[#121320] via-[#0e0f18] to-[#181528] text-white p-3.5 sm:p-6 flex flex-col justify-between gap-4">
       {/* Top Status & Info */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
           {animeInfo?.poster && (
             <img
               src={animeInfo.poster}
               alt={animeInfo.title}
-              className="w-11 h-14 rounded-lg object-cover border border-white/15 shrink-0"
+              className="w-10 h-14 rounded-lg object-cover border border-white/15 shrink-0"
             />
           )}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ffe0a6]/15 border border-[#ffe0a6]/40 text-[#ffe0a6] text-[11px] font-bold">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ffe0a6]/15 border border-[#ffe0a6]/40 text-[#ffe0a6] text-[10.5px] font-bold whitespace-nowrap">
                 <FontAwesomeIcon icon={faTv} />
                 <span>Playing on TV</span>
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap ${
                   session.connected
                     ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
                     : "bg-amber-500/15 text-amber-300 border border-amber-400/30"
@@ -92,32 +94,42 @@ export default function TvCastRemote({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onDisconnect}
-          className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-xs font-semibold flex items-center gap-1.5 transition"
-        >
-          <FontAwesomeIcon icon={faPowerOff} />
-          <span>Stop Cast</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            to="/tv-guide"
+            title="TV Cast Guide"
+            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-[#ffe0a6] text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <FontAwesomeIcon icon={faCircleInfo} />
+            <span className="hidden sm:inline">Guide</span>
+          </Link>
+          <button
+            type="button"
+            onClick={onDisconnect}
+            className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-xs font-semibold flex items-center gap-1.5 transition"
+          >
+            <FontAwesomeIcon icon={faPowerOff} />
+            <span>Stop Cast</span>
+          </button>
+        </div>
       </div>
 
       {/* Center Pairing Code + QR */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-5 bg-white/[0.03] border border-white/10 rounded-xl p-4">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5 bg-white/[0.03] border border-white/10 rounded-xl p-3.5 sm:p-4">
         <img
           src={qrUrl}
           alt="TV Cast QR Code"
-          className="w-[104px] h-[104px] rounded-lg bg-white p-1.5 shrink-0"
+          className="w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-lg bg-white p-1.5 shrink-0"
         />
         <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-2">
           <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
             Open <span className="text-white">/tv</span> on your TV &amp; enter
             code
           </p>
-          <div className="text-3xl sm:text-4xl font-extrabold tracking-[0.25em] text-[#ffe0a6] tabular-nums">
+          <div className="text-2xl sm:text-4xl font-extrabold tracking-[0.18em] sm:tracking-[0.25em] text-[#ffe0a6] tabular-nums">
             {session.code}
           </div>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
             <button
               type="button"
               onClick={handleCopy}
@@ -140,8 +152,8 @@ export default function TvCastRemote({
       </div>
 
       {/* Bottom Mobile Remote Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onPrev}

@@ -1,5 +1,6 @@
 import {
   faBackward,
+  faCircleInfo,
   faCompress,
   faExpand,
   faForward,
@@ -8,6 +9,7 @@ import {
   faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 const TogglePill = ({ label, isActive, onClick }) => (
@@ -146,18 +148,28 @@ export default function WatchControls({
           </button>
         </div>
         {onCastToTv && (
-          <button
-            type="button"
-            onClick={onCastToTv}
-            className={`px-3 py-1 rounded-md text-[12px] font-semibold flex items-center gap-1.5 border transition ${
-              isCasting
-                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
-                : "bg-white/5 border-white/10 text-gray-200 hover:bg-[#ffe0a6]/15 hover:border-[#ffe0a6]/40 hover:text-[#ffe0a6]"
-            }`}
-          >
-            <FontAwesomeIcon icon={faTv} />
-            <span>{isCasting ? "Casting to TV" : "Cast to TV"}</span>
-          </button>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onCastToTv}
+              className={`px-3 py-1 rounded-md text-[12px] font-semibold flex items-center gap-1.5 border transition ${
+                isCasting
+                  ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                  : "bg-white/5 border-white/10 text-gray-200 hover:bg-[#ffe0a6]/15 hover:border-[#ffe0a6]/40 hover:text-[#ffe0a6]"
+              }`}
+            >
+              <FontAwesomeIcon icon={faTv} />
+              <span>{isCasting ? "Casting to TV" : "Cast to TV"}</span>
+            </button>
+            <Link
+              to="/tv-guide"
+              title="How to Cast to TV (Guide)"
+              className="w-7 h-7 rounded-md bg-white/5 hover:bg-[#ffe0a6]/20 border border-white/10 text-gray-300 hover:text-[#ffe0a6] flex items-center justify-center text-xs transition"
+              aria-label="How to Cast to TV guide"
+            >
+              <FontAwesomeIcon icon={faCircleInfo} />
+            </Link>
+          </div>
         )}
         {onWatchTogether && (
           <button

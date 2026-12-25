@@ -22,6 +22,7 @@ import Filter from "./pages/filter/Filter";
 import SchedulePage from "./pages/schedule/SchedulePage";
 import Profile from "./pages/profile/Profile";
 import TvCast from "./pages/tv/TvCast";
+import TvGuide from "./pages/tv/TvGuide";
 import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
 
@@ -61,6 +62,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/tv" element={<TvCast />} />
             <Route path="/tv/:code" element={<TvCast />} />
+            <Route path="/tv-guide" element={<TvGuide />} />
             <Route
               path="/tv-series"
               element={<Category path="tv" label="tv" />}

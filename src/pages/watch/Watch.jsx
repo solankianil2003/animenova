@@ -362,7 +362,9 @@ export default function Watch() {
                 <div
                   ref={playerContainerRef}
                   className={`w-full relative bg-black ${
-                    isExpanded
+                    tvSession
+                      ? "min-h-[380px] sm:min-h-[450px] h-auto"
+                      : isExpanded
                       ? "h-[600px] max-[1200px]:h-[55vw] max-[600px]:h-[65vw]"
                       : "h-[480px] max-[1400px]:h-[40vw] max-[1200px]:h-[48vw] max-[1024px]:h-[58vw] max-[600px]:h-[65vw]"
                   }`}

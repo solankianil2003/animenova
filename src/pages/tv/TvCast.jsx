@@ -5,6 +5,7 @@ import {
   faArrowLeft,
   faClosedCaptioning,
   faCompress,
+  faDownload,
   faExpand,
   faMicrophone,
   faPause,
@@ -223,6 +224,38 @@ export default function TvCast() {
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(Boolean(routeCode));
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installed, setInstalled] = useState(
+    typeof window !== "undefined" &&
+      window.matchMedia?.("(display-mode: standalone)").matches
+  );
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const handleInstallTvApp = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice?.outcome === "accepted") {
+      setInstalled(true);
+      setInstallPrompt(null);
+    }
+  };
 
   useEffect(() => {
     if (!routeCode) {
@@ -341,6 +374,31 @@ export default function TvCast() {
               Connect TV
             </button>
           </form>
+        )}
+
+        {!installed && (
+          <div className="w-full bg-white/[0.03] border border-white/10 rounded-xl p-3.5 flex flex-col gap-2 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#ffe0a6]">
+                Save as Animenova TV App
+              </p>
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={handleInstallTvApp}
+                  className="px-3 py-1 rounded-lg bg-[#ffe0a6] hover:bg-[#ffd27d] text-black text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0"
+                >
+                  <FontAwesomeIcon icon={faDownload} />
+                  <span>Install App</span>
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              {installPrompt
+                ? 'Tap "Install App" once to add Animenova TV to your TV Apps / Home Screen. Next time it opens directly here — just enter the 6-digit code!'
+                : 'In your TV browser menu, tap "Add to Home Screen" / "Install App" once. Next time open the Animenova TV app icon directly and enter the code!'}
+            </p>
+          </div>
         )}
 
         <Link

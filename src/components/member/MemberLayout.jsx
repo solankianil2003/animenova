@@ -6,12 +6,10 @@ import {
   faCheckCircle,
   faCog,
   faEdit,
-  faFileImport,
   faHeart,
   faHistory,
   faSignInAlt,
   faSignOutAlt,
-  faSyncAlt,
   faUser,
   faUserFriends,
 } from "@fortawesome/free-solid-svg-icons";
@@ -43,18 +41,6 @@ const MEMBER_NAV = [
     label: "Settings",
     to: "/profile?tab=settings",
     icon: faCog,
-  },
-  {
-    key: "import",
-    label: "Import",
-    to: "/profile?tab=import",
-    icon: faFileImport,
-  },
-  {
-    key: "anilist",
-    label: "AniList Sync",
-    to: "/profile?tab=anilist",
-    icon: faSyncAlt,
   },
 ];
 

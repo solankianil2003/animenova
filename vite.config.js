@@ -6,6 +6,7 @@ import { watch2getherPlugin } from "./lib/watch2getherPlugin.js"
 import { authPlugin } from "./lib/authPlugin.js"
 import { tvCastPlugin } from "./lib/tvCastPlugin.js"
 import { handleCheckStream } from "./lib/checkStream.js"
+import { handleHindiStreamRequest } from "./lib/hindiStream.js"
 
 function checkStreamDevPlugin() {
   return {
@@ -13,6 +14,9 @@ function checkStreamDevPlugin() {
     configureServer(server) {
       server.middlewares.use("/api/check-stream", (req, res) => {
         return handleCheckStream(req, res);
+      });
+      server.middlewares.use("/api/hindi-stream", (req, res) => {
+        return handleHindiStreamRequest(req, res);
       });
     },
   };

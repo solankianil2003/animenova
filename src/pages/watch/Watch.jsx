@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { useHomeInfo } from "@/src/context/HomeInfoContext";
@@ -87,6 +87,7 @@ export default function Watch() {
   const [serverNotice, setServerNotice] = useState("");
   const [pendingNextEp, setPendingNextEp] = useState(null);
   const [nextCountdown, setNextCountdown] = useState(5);
+  const [hindiServers, setHindiServers] = useState([]);
 
   const {
     buffering,
@@ -125,6 +126,44 @@ export default function Watch() {
     autoNext,
     setAutoNext,
   } = useWatchControl();
+
+  useEffect(() => {
+    let active = true;
+    setHindiServers([]);
+    if (!animeInfo?.title || !activeEpisodeNum) return undefined;
+    fetch(
+      `/api/hindi-stream?title=${encodeURIComponent(
+        animeInfo.title
+      )}&ep=${encodeURIComponent(activeEpisodeNum)}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.ok || !Array.isArray(data.servers)) return;
+        setHindiServers(
+          data.servers.map((srv, idx) => ({
+            type: "hindi",
+            data_id: `hindi-${idx + 1}-${episodeId}`,
+            server_id: `hi-${idx + 1}`,
+            serverName: srv.label || `Hindi-${idx + 1}`,
+            embedUrl: srv.url,
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [animeInfo?.title, activeEpisodeNum, episodeId]);
+
+  const mergedServers = useMemo(
+    () => [...(servers || []), ...hindiServers],
+    [servers, hindiServers]
+  );
+
+  const selectedHindiServer = useMemo(
+    () => hindiServers.find((s) => s.data_id === activeServerId) || null,
+    [hindiServers, activeServerId]
+  );
 
   const scheduleAutoNext = (nextId) => {
     if (!nextId) return;
@@ -571,7 +610,9 @@ export default function Watch() {
                       }}
                     />
                   ) : !buffering ? (
-                    ["hd-1", "hd-2", "hd-3"].includes(activeServerName.toLowerCase()) ? (
+                    ["hd-1", "hd-2", "hd-3"].includes(
+                      activeServerName.toLowerCase()
+                    ) || activeServerType === "hindi" ? (
                       <IframePlayer
                         episodeId={episodeId}
                         servertype={activeServerType}
@@ -582,7 +623,7 @@ export default function Watch() {
                         playNext={scheduleAutoNext}
                         autoPlay={autoPlay}
                         autoNext={autoNext}
-                        autoSkipIntro={autoSkipIntro}
+                        customEmbedUrl={selectedHindiServer?.embedUrl || ""}
                         onFallbackServer={(failedName) => {
                           const hd1 =
                             servers?.find(
@@ -756,7 +797,7 @@ export default function Watch() {
 
               {/* Server Selector */}
               <Servers
-                servers={servers}
+                servers={mergedServers}
                 activeEpisodeNum={activeEpisodeNum}
                 activeServerId={activeServerId}
                 setActiveServerId={setActiveServerId}

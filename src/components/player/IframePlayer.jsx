@@ -15,13 +15,14 @@ export default function IframePlayer({
   playNext,
   autoPlay = true,
   autoNext = true,
-  autoSkipIntro = true,
   onFallbackServer,
+  customEmbedUrl = "",
 }) {
   const baseURL =
     import.meta.env.VITE_BASE_IFRAME_URL || "https://megaplay.buzz/stream/s-2";
 
   const buildIframeTarget = () => {
+    if (customEmbedUrl) return customEmbedUrl;
     const key = serverName.toLowerCase();
     const params = new URLSearchParams();
     if (autoPlay) params.set("autostart", "true");
@@ -70,26 +71,28 @@ export default function IframePlayer({
         return;
       }
 
-      try {
-        const res = await fetch(
-          `/api/check-stream?url=${encodeURIComponent(target)}`
-        );
-        const data = await res.json().catch(() => null);
-        if (!active) return;
+      if (!customEmbedUrl) {
+        try {
+          const res = await fetch(
+            `/api/check-stream?url=${encodeURIComponent(target)}`
+          );
+          const data = await res.json().catch(() => null);
+          if (!active) return;
 
-        if (data?.ok && data.available === false) {
-          if (serverName.toLowerCase() !== "hd-1" && onFallbackServer) {
-            onFallbackServer(serverName);
+          if (data?.ok && data.available === false) {
+            if (serverName.toLowerCase() !== "hd-1" && onFallbackServer) {
+              onFallbackServer(serverName);
+              return;
+            }
+            setStreamError(
+              data.reason || "This stream is currently unavailable on this server."
+            );
+            setLoading(false);
             return;
           }
-          setStreamError(
-            data.reason || "This stream is currently unavailable on this server."
-          );
-          setLoading(false);
-          return;
+        } catch {
+          // Fallback to normal iframe load if pre-check fails
         }
-      } catch {
-        // Fallback to normal iframe load if pre-check fails
       }
 
       if (active) {
@@ -102,7 +105,7 @@ export default function IframePlayer({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [episodeId, servertype, serverName, animeInfo]);
+  }, [episodeId, servertype, serverName, animeInfo, customEmbedUrl]);
 
   useEffect(() => {
     hasTriggeredNextRef.current = false;

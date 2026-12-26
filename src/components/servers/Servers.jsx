@@ -2,6 +2,7 @@
 import {
   faClosedCaptioning,
   faFile,
+  faLanguage,
   faMicrophone,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -31,6 +32,8 @@ function Servers({
     servers?.filter((server) => server.type === "sub") || [];
   const dubServers =
     servers?.filter((server) => server.type === "dub") || [];
+  const hindiServers =
+    servers?.filter((server) => server.type === "hindi") || [];
   const rawServers =
     servers?.filter((server) => server.type === "raw") || [];
 
@@ -139,6 +142,7 @@ function Servers({
             {renderServerRow("RAW", faFile, rawServers)}
             {renderServerRow("SUB", faClosedCaptioning, subServers)}
             {renderServerRow("DUB", faMicrophone, dubServers)}
+            {renderServerRow("HINDI", faLanguage, hindiServers)}
           </div>
         </div>
       ) : (

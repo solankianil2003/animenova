@@ -2,8 +2,9 @@ import logoTitle from "@/src/config/logoTitle.js";
 import website_name from "@/src/config/website.js";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTelegramPlane } from "@fortawesome/free-brands-svg-icons";
-import { faCalendarDays, faFilter, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faCalendarDays, faCommentDots, faFilter, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
+import { openFeedbackModal } from "../feedback/FeedbackWidget";
 
 const AZ_ITEMS = [
   "All",
@@ -95,6 +96,14 @@ function Footer() {
                 <FontAwesomeIcon icon={faFilter} />
                 <span>Filter</span>
               </Link>
+              <button
+                type="button"
+                onClick={openFeedbackModal}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ffdd95]/15 hover:bg-[#ffe0a6] border border-[#ffdd95]/35 text-xs font-semibold text-[#ffe0a6] hover:text-black transition"
+              >
+                <FontAwesomeIcon icon={faCommentDots} />
+                <span>Report / Feedback</span>
+              </button>
             </div>
           </div>
 

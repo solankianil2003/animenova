@@ -27,13 +27,15 @@ import MoodFinder from "./pages/mood/MoodFinder";
 import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
 import { GlobalAdScripts } from "./components/ads/AdsterraAds";
+import { trackDailyVisit } from "./utils/analyticsTracker";
 
 function App() {
   const location = useLocation();
 
-  // Scroll to top and track SPA page views in GA4 on location change
+  // Scroll to top and track SPA page views in GA4 + daily Telegram analytics
   useEffect(() => {
     window.scrollTo(0, 0);
+    trackDailyVisit(location.pathname);
     const timer = setTimeout(() => {
       if (typeof window.gtag === "function") {
         window.gtag("event", "page_view", {

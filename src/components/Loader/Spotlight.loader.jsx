@@ -4,7 +4,7 @@ const SkeletonItems = ({ count, className }) => (
 );
 function SpotlightLoader() {
     return (
-        <section className="w-full h-[600px] max-[1390px]:h-[530px] max-[1300px]:h-[500px] max-md:h-[420px] relative">
+        <section className="w-full h-[600px] max-[1390px]:h-[530px] max-[1300px]:h-[500px] max-md:h-[420px] relative rounded-2xl overflow-hidden bg-gradient-to-tr from-[#0b0c14] via-[#141526]/80 to-[#1a1b2e]/50 border border-white/5">
             <div className="absolute flex flex-col left-0 bottom-[100px] w-[55%] p-4 z-10 max-[1390px]:w-[45%] max-[1390px]:bottom-[10px] max-[1300px]:w-[600px] max-[1120px]:w-[60%] max-md:w-[90%] max-[300px]:w-full">
                 <Skeleton className="w-[400px] h-[20px] max-md:w-[180px]" />
                 <Skeleton className="w-[70%] h-[20px] mt-6 text-left max-[1300px]:mt-4  max-sm:w-[80%] max-[320px]:w-full " />

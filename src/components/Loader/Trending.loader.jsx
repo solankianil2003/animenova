@@ -23,7 +23,7 @@ function TrendingLoader() {
             <div className="w-full h-[250px] overflow-hidden flex mt-6 justify-around max-[1300px]:h-fit">
                 {[...Array(count)].map((_, index) => (
                     <div key={index}>
-                        <Skeleton className="w-[200px] h-full rounded-none max-[1300px]:w-[22vw] max-[1300px]:h-[30vw] max-[720px]:w-[25vw] max-[720px]:h-[35vw]" />
+                        <Skeleton className="w-[200px] h-full rounded-xl max-[1300px]:w-[22vw] max-[1300px]:h-[30vw] max-[720px]:w-[25vw] max-[720px]:h-[35vw]" />
                     </div>
                 ))}
             </div>

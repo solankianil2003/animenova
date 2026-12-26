@@ -1,23 +1,29 @@
-@keyframes shimmer {
-    0% {
-      background-position: 100% 0;
-    }
-    100% {
-      background-position: -100% 0;
-    }
+@keyframes anime-shimmer {
+  0% {
+    background-position: 200% 0;
   }
-  
-  .shimmer-effect {
-    background: linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.2) 20%,
-      rgba(255, 255, 255, 0.3) 40%,
-      rgba(255, 255, 255, 0.2) 60%,
-      rgba(255, 255, 255, 0.1) 80%,
-      rgba(0, 0, 0, 0.03) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite linear;
+  100% {
+    background-position: -200% 0;
   }
+}
+
+.anime-skeleton {
+  background-color: #171828;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+}
+
+.shimmer-effect {
+  background-image: linear-gradient(
+    110deg,
+    rgba(23, 24, 40, 0.96) 0%,
+    rgba(23, 24, 40, 0.96) 35%,
+    rgba(255, 186, 222, 0.09) 46%,
+    rgba(255, 221, 149, 0.14) 50%,
+    rgba(255, 186, 222, 0.09) 54%,
+    rgba(23, 24, 40, 0.96) 65%,
+    rgba(23, 24, 40, 0.96) 100%
+  );
+  background-size: 200% 100%;
+  animation: anime-shimmer 1.75s infinite linear;
+}
   

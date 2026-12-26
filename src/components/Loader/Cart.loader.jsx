@@ -9,7 +9,7 @@ function CartLoader() {
             <div className='w-full space-y-4 flex flex-col '>
                 {[...Array(5)].map((item, index) => (
                     <div key={index} style={{ borderBottom: "1px solid rgba(255, 255, 255, .075)" }} className="flex pb-4 items-center">
-                        <Skeleton className="w-[60px] h-[75px] rounded-none" />
+                        <Skeleton className="w-[60px] h-[75px] shrink-0 rounded-lg" />
                         <div className='flex flex-col ml-4 space-y-2 w-full'>
                             <Skeleton className='w-[90%] h-[15px]' />
                             <div className='flex items-center w-fit space-x-1'>

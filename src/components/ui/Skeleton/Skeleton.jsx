@@ -1,10 +1,11 @@
 import { cn } from "@/lib/utils";
-import './Skeleton.css';
+import "./Skeleton.css";
 
-function Skeleton({ className, animation=true, ...props }) {
+function Skeleton({ className, animation = true, ...props }) {
   return (
     <div
-      className={cn("bg-gray-400 rounded-3xl",
+      className={cn(
+        "anime-skeleton rounded-xl",
         animation ? "shimmer-effect" : "",
         className
       )}

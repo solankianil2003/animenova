@@ -580,9 +580,6 @@ function SplashScreen() {
         {/* Footer */}
         <footer className="mt-14 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-400">
           <p>© {website_name}. All rights reserved.</p>
-          <div className="px-3 py-1 rounded-md bg-white/5 border border-white/15 text-[#ffe0a6] font-mono text-xs select-all">
-            67HTT5FH
-          </div>
           <p>
             {website_name} does not store any media files on its server; all
             streams are provided by third-party services.

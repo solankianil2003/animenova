@@ -127,27 +127,51 @@ export const useWatch = (animeId, initialEpisodeId) => {
             server.serverName === "HD-3"
         );
         if (filteredServers.some((s) => s.type === "sub")) {
-          filteredServers.push({
-            type: "sub",
-            data_id: "69696969",
-            server_id: "41",
-            serverName: "HD-4",
-          });
+          if (!filteredServers.some((s) => s.type === "sub" && s.serverName === "HD-2")) {
+            filteredServers.push({
+              type: "sub",
+              data_id: `sub-hd2-${episodeId}`,
+              server_id: "21",
+              serverName: "HD-2",
+            });
+          }
+          if (!filteredServers.some((s) => s.type === "sub" && s.serverName === "HD-3")) {
+            filteredServers.push({
+              type: "sub",
+              data_id: `sub-hd3-${episodeId}`,
+              server_id: "31",
+              serverName: "HD-3",
+            });
+          }
         }
         if (filteredServers.some((s) => s.type === "dub")) {
-          filteredServers.push({
-            type: "dub",
-            data_id: "96969696",
-            server_id: "42",
-            serverName: "HD-4",
-          });
+          if (!filteredServers.some((s) => s.type === "dub" && s.serverName === "HD-2")) {
+            filteredServers.push({
+              type: "dub",
+              data_id: `dub-hd2-${episodeId}`,
+              server_id: "22",
+              serverName: "HD-2",
+            });
+          }
+          if (!filteredServers.some((s) => s.type === "dub" && s.serverName === "HD-3")) {
+            filteredServers.push({
+              type: "dub",
+              data_id: `dub-hd3-${episodeId}`,
+              server_id: "32",
+              serverName: "HD-3",
+            });
+          }
         }
+        // HD-4 (vidwish.live) commented out due to frequent 404s
+        // if (filteredServers.some((s) => s.type === "sub")) {
+        //   filteredServers.push({ type: "sub", data_id: "69696969", server_id: "41", serverName: "HD-4" });
+        // }
         const savedServerName = localStorage.getItem("server_name");
         const savedServerType = localStorage.getItem("server_type");
         const initialServer =
           filteredServers.find(s => s.serverName === savedServerName && s.type === savedServerType) ||
           filteredServers.find(s => s.serverName === savedServerName) ||
-          filteredServers.find(s => s.type === savedServerType && ["HD-1", "HD-2", "HD-3", "HD-4"].includes(s.serverName)) ||
+          filteredServers.find(s => s.type === savedServerType && ["HD-1", "HD-2", "HD-3"].includes(s.serverName)) ||
           filteredServers[0];
         setServers(filteredServers);
         setActiveServerType(initialServer?.type);
@@ -174,8 +198,7 @@ export const useWatch = (animeId, initialEpisodeId) => {
     )
       return;
     if (
-      (activeServerName?.toLowerCase() === "hd-1" || activeServerName?.toLowerCase() === "hd-4") 
-        &&
+      ["hd-1", "hd-2", "hd-3"].includes(activeServerName?.toLowerCase()) &&
       !serverLoading
     ) {
       setBuffering(false);

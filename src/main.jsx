@@ -13,6 +13,7 @@ if ('serviceWorker' in navigator) {
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   window.__deferredPwaPrompt = e;
+  window.dispatchEvent(new Event('animenova:pwa-installable'));
 });
 
 createRoot(document.getElementById('root')).render(

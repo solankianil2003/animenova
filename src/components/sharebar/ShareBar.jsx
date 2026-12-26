@@ -14,16 +14,33 @@ import {
 } from "@fortawesome/free-brands-svg-icons";
 import website_name from "@/src/config/website";
 
-export default function ShareBar({ className = "" }) {
+export default function ShareBar({
+  className = "",
+  title = "",
+  episodeNumber = "",
+  useCurrentUrl = false,
+}) {
   const [copied, setCopied] = useState(false);
-  const shareUrl = encodeURIComponent(window.location.origin);
-  const shareText = encodeURIComponent(
-    `Watch anime online free in HD Sub & Dub on ${website_name}!`
-  );
+  const rawUrl = useCurrentUrl ? window.location.href : window.location.origin;
+  const rawText = title
+    ? episodeNumber
+      ? `Watch ${title} Episode ${episodeNumber} in HD on ${website_name}!`
+      : `Watch ${title} in HD Sub & Dub on ${website_name}!`
+    : `Watch anime online free in HD Sub & Dub on ${website_name}!`;
+  const shareUrl = encodeURIComponent(rawUrl);
+  const shareText = encodeURIComponent(rawText);
 
   const handleCopy = async () => {
+    if (navigator.share && useCurrentUrl) {
+      try {
+        await navigator.share({ title: title || website_name, text: rawText, url: rawUrl });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
     try {
-      await navigator.clipboard.writeText(window.location.origin);
+      await navigator.clipboard.writeText(rawUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

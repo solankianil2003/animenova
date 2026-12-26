@@ -5,9 +5,21 @@ import { anikotoWebProxyPlugin } from "./lib/anikotoProxyPlugin.js"
 import { watch2getherPlugin } from "./lib/watch2getherPlugin.js"
 import { authPlugin } from "./lib/authPlugin.js"
 import { tvCastPlugin } from "./lib/tvCastPlugin.js"
+import { handleCheckStream } from "./lib/checkStream.js"
+
+function checkStreamDevPlugin() {
+  return {
+    name: "check-stream-dev-plugin",
+    configureServer(server) {
+      server.middlewares.use("/api/check-stream", (req, res) => {
+        return handleCheckStream(req, res);
+      });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), anikotoWebProxyPlugin(), watch2getherPlugin(), authPlugin(), tvCastPlugin()],
+  plugins: [react(), anikotoWebProxyPlugin(), watch2getherPlugin(), authPlugin(), tvCastPlugin(), checkStreamDevPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./"),

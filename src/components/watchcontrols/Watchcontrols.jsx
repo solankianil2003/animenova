@@ -1,5 +1,6 @@
 import {
   faBackward,
+  faBug,
   faCircleInfo,
   faCompress,
   faExpand,
@@ -12,6 +13,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { openFeedbackModal } from "../feedback/FeedbackWidget";
 
 const TogglePill = ({ label, isActive, onClick }) => (
   <button
@@ -183,6 +185,15 @@ export default function WatchControls({
             <span>Watch Together</span>
           </button>
         )}
+        <button
+          type="button"
+          onClick={openFeedbackModal}
+          title="Report broken episode or server"
+          className="px-2.5 py-1 rounded-md text-[12px] font-medium flex items-center gap-1.5 bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-400/40 text-gray-300 hover:text-rose-300 transition"
+        >
+          <FontAwesomeIcon icon={faBug} />
+          <span className="hidden sm:inline">Report</span>
+        </button>
         {onToggleShortcuts && (
           <button
             type="button"

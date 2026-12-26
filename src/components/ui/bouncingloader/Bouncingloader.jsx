@@ -1,19 +1,19 @@
 import "./Bouncingloader.css";
 
-const BouncingLoader = () => {
+const BouncingLoader = ({ label = "" }) => {
   return (
     <div
-      className="anime-inline-loader"
+      className="anime-inline-loader flex-col gap-2.5"
       role="status"
-      aria-label="Loading"
+      aria-label={label || "Loading"}
     >
-      <svg viewBox="0 0 64 64" className="w-11 h-11">
+      <svg viewBox="0 0 64 64" className="w-12 h-12">
         <circle
           cx="32"
           cy="32"
           r="26"
           fill="none"
-          stroke="rgba(255, 221, 149, 0.35)"
+          stroke="rgba(255, 221, 149, 0.38)"
           strokeWidth="2.5"
           strokeDasharray="12 6"
           className="anime-inline-ring-outer"
@@ -35,6 +35,11 @@ const BouncingLoader = () => {
           className="anime-inline-star"
         />
       </svg>
+      {label && (
+        <span className="text-xs font-semibold tracking-wider text-[#ffdd95] uppercase">
+          {label}
+        </span>
+      )}
     </div>
   );
 };

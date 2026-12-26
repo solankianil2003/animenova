@@ -32,6 +32,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
 import ShareBar from "@/src/components/sharebar/ShareBar";
+import EpisodeReactions from "@/src/components/reactions/EpisodeReactions";
 import {
   Banner728x90Ad,
   NativeBannerAd,
@@ -82,6 +83,7 @@ export default function Watch() {
   const [countdownText, setCountdownText] = useState(null);
   const [reminded, setReminded] = useState(false);
   const [watchedIds, setWatchedIds] = useState(new Set());
+  const [serverNotice, setServerNotice] = useState("");
 
   const {
     buffering,
@@ -535,7 +537,7 @@ export default function Watch() {
                       }}
                     />
                   ) : !buffering ? (
-                    ["hd-1", "hd-4"].includes(activeServerName.toLowerCase()) ? (
+                    ["hd-1", "hd-2", "hd-3"].includes(activeServerName.toLowerCase()) ? (
                       <IframePlayer
                         episodeId={episodeId}
                         servertype={activeServerType}
@@ -545,6 +547,28 @@ export default function Watch() {
                         episodes={episodes}
                         playNext={(id) => setEpisodeId(id)}
                         autoNext={autoNext}
+                        onFallbackServer={(failedName) => {
+                          const hd1 =
+                            servers?.find(
+                              (s) =>
+                                s.serverName?.toLowerCase() === "hd-1" &&
+                                s.type === activeServerType
+                            ) ||
+                            servers?.find(
+                              (s) => s.serverName?.toLowerCase() === "hd-1"
+                            );
+                          if (hd1) {
+                            setActiveServerId(hd1.data_id);
+                            setActiveServerName(hd1.serverName);
+                            setActiveServerType(hd1.type);
+                            localStorage.setItem("server_name", hd1.serverName);
+                            localStorage.setItem("server_type", hd1.type);
+                            setServerNotice(
+                              `${failedName.toUpperCase()} was unavailable for this episode — switched to Animenova HD 1.`
+                            );
+                            setTimeout(() => setServerNotice(""), 5000);
+                          }
+                        }}
                       />
                     ) : (
                       <Player
@@ -567,7 +591,7 @@ export default function Watch() {
                     )
                   ) : (
                     <div className="absolute inset-0 flex justify-center items-center bg-black/70">
-                      <BouncingLoader />
+                      <BouncingLoader label="Loading Episode..." />
                     </div>
                   )}
 
@@ -646,6 +670,19 @@ export default function Watch() {
                   />
                 )}
               </div>
+
+              {serverNotice && (
+                <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-4 py-2 text-xs font-medium text-amber-200 flex items-center justify-between gap-2">
+                  <span>{serverNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setServerNotice("")}
+                    className="text-amber-300/70 hover:text-white font-bold"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
 
               {/* Server Selector */}
               <Servers
@@ -786,8 +823,17 @@ export default function Watch() {
                 </div>
               )}
 
-              {/* Share Bar */}
-              <ShareBar className="!mt-0 !mx-0" />
+              {/* Episode Reactions & Share Bar */}
+              <EpisodeReactions
+                animeId={animeId}
+                episodeNumber={activeEpisodeNum}
+              />
+              <ShareBar
+                title={animeInfo?.title}
+                episodeNumber={activeEpisodeNum}
+                useCurrentUrl
+                className="!mt-0 !mx-0"
+              />
               <NativeBannerAd className="!my-1" />
             </div>
 

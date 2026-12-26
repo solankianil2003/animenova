@@ -49,11 +49,14 @@ export default async function handler(req, res) {
 
   const animeSlugs = new Set();
   try {
+    const endpoints = [
+      ...[1, 2, 3, 4, 5].map((p) => `https://anikotoapi.site/recent-anime?page=${p}`),
+      ...[1, 2, 3].map((p) => `https://anikotoapi.site/top-anime?page=${p}`),
+      ...[1, 2, 3].map((p) => `https://anikotoapi.site/popular-anime?page=${p}`),
+    ];
     const pages = await Promise.allSettled(
-      [1, 2, 3, 4, 5].map((p) =>
-        fetch(`https://anikotoapi.site/recent-anime?page=${p}`).then((r) =>
-          r.ok ? r.json() : null
-        )
+      endpoints.map((url) =>
+        fetch(url).then((r) => (r.ok ? r.json() : null))
       )
     );
     pages.forEach((result) => {

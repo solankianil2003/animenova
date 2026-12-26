@@ -1,6 +1,7 @@
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Suggestion from "../suggestion/Suggestion";
+import QuickSearchPanel, { saveRecentSearch } from "./QuickSearchPanel";
 import useSearch from "@/src/hooks/useSearch";
 import { useNavigate } from "react-router-dom";
 
@@ -17,9 +18,13 @@ function WebSearch() {
         addSuggestionRef,
     } = useSearch();
 
-    const runSearch = () => {
-        if (searchValue.trim()) {
-            navigate(`/search?keyword=${encodeURIComponent(searchValue)}`);
+    const runSearch = (overrideKeyword) => {
+        const q = (overrideKeyword ?? searchValue).trim();
+        if (q) {
+            saveRecentSearch(q);
+            setSearchValue(q);
+            setIsFocused(false);
+            navigate(`/search?keyword=${encodeURIComponent(q)}`);
         }
     };
 
@@ -70,12 +75,16 @@ function WebSearch() {
                 <FontAwesomeIcon icon={faMagnifyingGlass} className="text-base" />
             </button>
 
-            {searchValue.trim() && isFocused && (
+            {isFocused && (
                 <div
                     ref={addSuggestionRef}
                     className="absolute z-[100000] top-full mt-2 w-full overflow-hidden rounded-xl border border-white/10 max-[600px]:right-0"
                 >
-                    <Suggestion keyword={debouncedValue} className="w-full" />
+                    {searchValue.trim() ? (
+                        <Suggestion keyword={debouncedValue} className="w-full" />
+                    ) : (
+                        <QuickSearchPanel onSelectKeyword={(kw) => runSearch(kw)} />
+                    )}
                 </div>
             )}
         </div>

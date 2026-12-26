@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import logoTitle from "@/src/config/logoTitle";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -20,6 +20,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { useAuth } from "@/src/context/AuthContext";
+import { useHomeInfo } from "@/src/context/HomeInfoContext";
+import { getWatchlist } from "@/src/utils/watchlist.utils";
 import {
   getEpisodeReminders,
   toggleEpisodeReminder,
@@ -43,15 +45,61 @@ const NAV_ITEMS = [
 function Navbar() {
   const location = useLocation();
   const { language, toggleLanguage } = useLanguage();
-  const { user, notifications, markNotificationsRead, logout, openAuthModal } =
-    useAuth();
+  const {
+    user,
+    watchlist: authWatchlist,
+    notifications,
+    markNotificationsRead,
+    logout,
+    openAuthModal,
+  } = useAuth();
+  const { homeInfo } = useHomeInfo();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [reminders, setReminders] = useState(() => getEpisodeReminders());
+  const [alertsSeen, setAlertsSeen] = useState(false);
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
+
+  const watchlistAlerts = useMemo(() => {
+    const latest = Array.isArray(homeInfo?.latest_episode)
+      ? homeInfo.latest_episode
+      : [];
+    if (latest.length === 0) return [];
+    const activeWatchlist =
+      authWatchlist && authWatchlist.length > 0 ? authWatchlist : getWatchlist();
+    if (!activeWatchlist || activeWatchlist.length === 0) return [];
+
+    const watchIds = new Set(activeWatchlist.map((w) => String(w.id)));
+    const watchTitles = new Set(
+      activeWatchlist
+        .map((w) => String(w.title || "").trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+    return latest
+      .filter(
+        (ep) =>
+          watchIds.has(String(ep.id)) ||
+          watchTitles.has(String(ep.title || "").trim().toLowerCase())
+      )
+      .slice(0, 5);
+  }, [homeInfo?.latest_episode, authWatchlist]);
+
+  const publicDrops = useMemo(() => {
+    const latest = Array.isArray(homeInfo?.latest_episode)
+      ? homeInfo.latest_episode
+      : [];
+    if (latest.length === 0) return [];
+    const alertIds = new Set(watchlistAlerts.map((a) => String(a.id)));
+    return latest.filter((ep) => !alertIds.has(String(ep.id))).slice(0, 3);
+  }, [homeInfo?.latest_episode, watchlistAlerts]);
+
   const unreadCount =
-    (notifications || []).filter((n) => !n.read).length + reminders.length;
+    (user ? (notifications || []).filter((n) => !n.read).length : 0) +
+    reminders.length +
+    (alertsSeen ? 0 : watchlistAlerts.length) +
+    (alertsSeen || publicDrops.length === 0 ? 0 : 1);
   const [isNotHomePage, setIsNotHomePage] = useState(
     location.pathname !== "/" && location.pathname !== "/home"
   );
@@ -206,105 +254,184 @@ function Navbar() {
               <FaTelegramPlane className="text-sm" />
             </a>
 
-            {user ? (
-              <div className="flex items-center gap-2 ml-1">
-                {/* Notification Bell */}
-                <div className="relative" ref={notifRef}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotifOpen((prev) => !prev);
-                      setUserMenuOpen(false);
-                      if (!notifOpen && unreadCount > 0) {
-                        markNotificationsRead();
-                      }
-                    }}
-                    className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-gray-200 hover:text-[#ffe0a6] transition relative"
-                    title="Notifications"
-                  >
-                    <FontAwesomeIcon icon={faBell} className="text-sm" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
-                        {unreadCount}
-                      </span>
+            {/* Notification Bell (Visible to all users: public drops + personal alerts when signed in) */}
+            <div className="relative ml-1" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((prev) => !prev);
+                  setUserMenuOpen(false);
+                  setAlertsSeen(true);
+                  if (user && !notifOpen && unreadCount > 0) {
+                    markNotificationsRead();
+                  }
+                }}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-gray-200 hover:text-[#ffe0a6] transition relative"
+                title="Notifications"
+              >
+                <FontAwesomeIcon icon={faBell} className="text-sm" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-[#141622] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-[1000010]">
+                  <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#ffe0a6]">
+                      Notifications
+                    </span>
+                    {user ? (
+                      <Link
+                        to="/profile?tab=notifications"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] text-gray-400 hover:text-white"
+                      >
+                        View all
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          openAuthModal("login");
+                        }}
+                        className="text-[11px] text-[#ffe0a6] hover:underline font-semibold"
+                      >
+                        Sign in for personal alerts
+                      </button>
                     )}
-                  </button>
-                  {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-72 bg-[#141622] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-[1000010]">
-                      <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#ffe0a6]">
-                          Notifications
-                        </span>
-                        <Link
-                          to="/profile?tab=notifications"
-                          onClick={() => setNotifOpen(false)}
-                          className="text-[11px] text-gray-400 hover:text-white"
-                        >
-                          View all
-                        </Link>
-                      </div>
-                      <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
-                        {reminders.length > 0 && (
-                          <div className="bg-[#0e1019]/70">
-                            <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                              Episode Reminders ({reminders.length})
-                            </p>
-                            {reminders.slice(0, 5).map((r) => (
-                              <div
-                                key={r.id}
-                                className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-white/5"
-                              >
-                                <Link
-                                  to={`/watch/${r.id}`}
-                                  onClick={() => setNotifOpen(false)}
-                                  className="min-w-0 flex-1"
-                                >
-                                  <p className="text-xs font-semibold text-white truncate hover:text-[#ffe0a6]">
-                                    {r.title}
-                                  </p>
-                                  <p className="text-[10.5px] text-gray-400">
-                                    {r.episodeNo
-                                      ? `Episode ${r.episodeNo}`
-                                      : "Upcoming"}
-                                    {r.airTime ? ` • ${r.airTime}` : ""}
-                                  </p>
-                                </Link>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const { list } = toggleEpisodeReminder(r);
-                                    setReminders(list);
-                                  }}
-                                  className="text-xs text-gray-400 hover:text-red-400 px-1"
-                                  title="Remove reminder"
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        {(notifications || []).length === 0 &&
-                        reminders.length === 0 ? (
-                          <p className="px-4 py-4 text-xs text-gray-400">
-                            No notifications yet.
-                          </p>
-                        ) : (
-                          notifications.slice(0, 5).map((n) => (
-                            <div key={n.id} className="px-4 py-2.5">
-                              <p className="text-xs font-bold text-white">
-                                {n.title}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+                    {watchlistAlerts.length > 0 && (
+                      <div className="bg-[#18192a]/90">
+                        <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#ffdd95]">
+                          New Watchlist Episodes ({watchlistAlerts.length})
+                        </p>
+                        {watchlistAlerts.map((ep) => (
+                          <Link
+                            key={ep.id}
+                            to={`/watch/${ep.id}`}
+                            onClick={() => setNotifOpen(false)}
+                            className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-white/5"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white truncate hover:text-[#ffe0a6]">
+                                {ep.title}
                               </p>
-                              <p className="text-[11px] text-gray-400 mt-0.5">
-                                {n.message}
+                              <p className="text-[10.5px] text-emerald-300">
+                                New Episode Out
+                                {ep?.tvInfo?.sub ? ` • Ep ${ep.tvInfo.sub}` : ""}
                               </p>
                             </div>
-                          ))
-                        )}
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#ffdd95]/15 text-[#ffdd95] shrink-0">
+                              Watch
+                            </span>
+                          </Link>
+                        ))}
                       </div>
-                    </div>
-                  )}
+                    )}
+                    {reminders.length > 0 && (
+                      <div className="bg-[#0e1019]/70">
+                        <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Episode Reminders ({reminders.length})
+                        </p>
+                        {reminders.slice(0, 5).map((r) => (
+                          <div
+                            key={r.id}
+                            className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-white/5"
+                          >
+                            <Link
+                              to={`/watch/${r.id}`}
+                              onClick={() => setNotifOpen(false)}
+                              className="min-w-0 flex-1"
+                            >
+                              <p className="text-xs font-semibold text-white truncate hover:text-[#ffe0a6]">
+                                {r.title}
+                              </p>
+                              <p className="text-[10.5px] text-gray-400">
+                                {r.episodeNo
+                                  ? `Episode ${r.episodeNo}`
+                                  : "Upcoming"}
+                                {r.airTime ? ` • ${r.airTime}` : ""}
+                              </p>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const { list } = toggleEpisodeReminder(r);
+                                setReminders(list);
+                              }}
+                              className="text-xs text-gray-400 hover:text-red-400 px-1"
+                              title="Remove reminder"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {user && (notifications || []).length > 0 && (
+                      <div>
+                        <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#ffbade]">
+                          Personal Alerts
+                        </p>
+                        {notifications.slice(0, 5).map((n) => (
+                          <div key={n.id} className="px-4 py-2.5">
+                            <p className="text-xs font-bold text-white">
+                              {n.title}
+                            </p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">
+                              {n.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {publicDrops.length > 0 && (
+                      <div className="bg-[#111320]/70">
+                        <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                          Public Updates • Latest Episodes
+                        </p>
+                        {publicDrops.map((ep) => (
+                          <Link
+                            key={ep.id}
+                            to={`/watch/${ep.id}`}
+                            onClick={() => setNotifOpen(false)}
+                            className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-white/5"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white truncate hover:text-[#ffe0a6]">
+                                {ep.title}
+                              </p>
+                              <p className="text-[10.5px] text-gray-400">
+                                Just Updated
+                                {ep?.tvInfo?.sub ? ` • Ep ${ep.tvInfo.sub}` : ""}
+                              </p>
+                            </div>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white/85 shrink-0">
+                              Watch
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                    {(!user || (notifications || []).length === 0) &&
+                      reminders.length === 0 &&
+                      watchlistAlerts.length === 0 &&
+                      publicDrops.length === 0 && (
+                        <p className="px-4 py-4 text-xs text-gray-400">
+                          No notifications yet.
+                        </p>
+                      )}
+                  </div>
                 </div>
+              )}
+            </div>
+
+            {user ? (
+              <div className="flex items-center gap-2 ml-1">
 
                 {/* User Avatar + Anikoto-style Member Dropdown */}
                 <div className="relative" ref={userMenuRef}>

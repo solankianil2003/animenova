@@ -23,6 +23,9 @@ import WatchlistButton from "@/src/components/watchlist/WatchlistButton";
 import QuickRating from "@/src/components/rating/QuickRating";
 import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
 import Voiceactor from "@/src/components/voiceactor/Voiceactor";
+import ShareBar from "@/src/components/sharebar/ShareBar";
+import getNextEpisodeSchedule from "@/src/utils/getNextEpisodeSchedule.utils";
+import { formatCountdown } from "@/src/utils/reminders.utils";
 import { updatePageSeo } from "@/src/utils/seo.utils";
 
 function InfoItem({ label, value, isProducer = true }) {
@@ -170,6 +173,35 @@ function AnimeInfo({ random = false }) {
       });
     }
   }, [animeInfo, id]);
+  const [nextAirIso, setNextAirIso] = useState(null);
+  const [countdownText, setCountdownText] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setNextAirIso(null);
+    if (!id) return undefined;
+    getNextEpisodeSchedule(id).then((res) => {
+      if (active && res?.nextEpisodeSchedule) {
+        setNextAirIso(res.nextEpisodeSchedule);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!nextAirIso) {
+      setCountdownText(null);
+      return undefined;
+    }
+    const targetMs = new Date(nextAirIso).getTime();
+    const tick = () => setCountdownText(formatCountdown(targetMs));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [nextAirIso]);
+
   if (loading) return <Loader type="animeInfo" />;
   if (error) {
     return <Error />;
@@ -339,6 +371,12 @@ function AnimeInfo({ random = false }) {
                 </button>
               )}
             </div>
+            {countdownText && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ffdd95]/15 border border-[#ffdd95]/35 text-xs font-semibold text-[#ffdd95] w-fit">
+                <span>⏳ Next Episode in</span>
+                <span className="font-bold tabular-nums">{countdownText}</span>
+              </div>
+            )}
             <QuickRating animeId={animeInfo.data_id} />
             {info?.Overview && (
               <div className="text-[14px] mt-2 max-[575px]:hidden">
@@ -359,6 +397,11 @@ function AnimeInfo({ random = false }) {
                 )}
               </div>
             )}
+            <ShareBar
+              title={animeInfo.title}
+              useCurrentUrl
+              className="!mt-2 !mx-0"
+            />
             <p className="text-[14px] max-[575px]:hidden">
               {`${website_name} is the best site to watch `}
               <span className="font-bold">{title}</span>

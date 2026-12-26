@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import website_name from "@/src/config/website.js";
 import { updatePageSeo } from "@/src/utils/seo.utils";
 import Spotlight from "@/src/components/spotlight/Spotlight.jsx";
@@ -47,6 +48,31 @@ function Home() {
       <div className="px-4 w-full max-[1200px]:px-0">
         <Spotlight spotlights={homeInfo.spotlights} />
         <ShareBar />
+        <div className="mt-4 max-[1200px]:px-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {[
+            { label: "🔥 Action", to: "/genre/action" },
+            { label: "💖 Romance", to: "/genre/romance" },
+            { label: "🌀 Isekai", to: "/genre/isekai" },
+            { label: "😂 Comedy", to: "/genre/comedy" },
+            { label: "🐉 Fantasy", to: "/genre/fantasy" },
+            { label: "👻 Horror", to: "/genre/horror" },
+            { label: "🎬 Movies", to: "/movie" },
+            { label: "🎭 Mood Finder", to: "/mood", accent: true },
+            { label: "🎲 Surprise Me", to: "/random", accent: true },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                item.accent
+                  ? "bg-[#ffdd95]/15 border-[#ffdd95]/35 text-[#ffdd95] hover:bg-[#ffdd95] hover:text-[#0b0c14]"
+                  : "bg-[#141622] border-white/10 text-gray-200 hover:border-[#ffbade]/50 hover:text-[#ffbade]"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
         <ContinueWatching />
         <Trending trending={homeInfo.trending} />
         <div className="mt-10 flex gap-6 max-[1200px]:px-4 max-[1200px]:grid max-[1200px]:grid-cols-2 max-[1200px]:mt-12 max-[1200px]:gap-y-10 max-[680px]:grid-cols-1">

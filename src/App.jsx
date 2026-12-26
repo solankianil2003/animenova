@@ -29,6 +29,7 @@ import SplashScreen from "./components/splashscreen/SplashScreen";
 import { GlobalAdScripts } from "./components/ads/AdsterraAds";
 import { trackDailyVisit } from "./utils/analyticsTracker";
 import FeedbackWidget from "./components/feedback/FeedbackWidget";
+import MobileInstallBanner from "./components/pwa/MobileInstallBanner";
 
 function App() {
   const location = useLocation();
@@ -111,6 +112,7 @@ function App() {
             <Route path="*" element={<Error error="404" />} />
           </Routes>
           {!hideChrome && <Footer />}
+          {!hideChrome && <MobileInstallBanner />}
           {!hideChrome && <FeedbackWidget />}
           <GlobalAdScripts disabled={hideChrome} />
         </main>

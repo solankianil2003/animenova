@@ -30,7 +30,7 @@
       "destination": "/api/tv-cast?__path=/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],

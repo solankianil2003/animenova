@@ -31,9 +31,19 @@ import { GlobalAdScripts } from "./components/ads/AdsterraAds";
 function App() {
   const location = useLocation();
 
-  // Scroll to top on location change
+  // Scroll to top and track SPA page views in GA4 on location change
   useEffect(() => {
     window.scrollTo(0, 0);
+    const timer = setTimeout(() => {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "page_view", {
+          page_path: `${location.pathname}${location.search}`,
+          page_location: window.location.href,
+          page_title: document.title,
+        });
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [location]);
 
   // Check if the current route is for the splash screen or fullscreen TV receiver

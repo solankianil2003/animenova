@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBug, faExclamationTriangle, faRotateRight } from "@fortawesome/free-solid-svg-icons";
 import BouncingLoader from "../ui/bouncingloader/Bouncingloader";
@@ -13,7 +13,9 @@ export default function IframePlayer({
   episodeNum,
   episodes,
   playNext,
-  autoNext,
+  autoPlay = true,
+  autoNext = true,
+  autoSkipIntro = true,
   onFallbackServer,
 }) {
   const baseURL =
@@ -21,14 +23,20 @@ export default function IframePlayer({
 
   const buildIframeTarget = () => {
     const key = serverName.toLowerCase();
+    const params = new URLSearchParams();
+    if (autoPlay) params.set("autostart", "true");
+
     if (key === "hd-1") {
-      return `${baseURL}/${episodeId}/${servertype}`;
+      const qs = params.toString();
+      return `${baseURL}/${episodeId}/${servertype}${qs ? `?${qs}` : ""}`;
     }
     if (key === "hd-2") {
-      return `https://megaplay.buzz/videojs/stream/s-2/${episodeId}/${servertype}`;
+      const qs = params.toString();
+      return `https://megaplay.buzz/videojs/stream/s-2/${episodeId}/${servertype}${qs ? `?${qs}` : ""}`;
     }
     if (key === "hd-3") {
-      return `${baseURL}/${episodeId}/${servertype}?s=bcdn`;
+      params.set("s", "bcdn");
+      return `${baseURL}/${episodeId}/${servertype}?${params.toString()}`;
     }
     // Commented out vidwish.live (HD-4) due to frequent 404s
     // if (key === "hd-4") return `${import.meta.env.VITE_BASE_IFRAME_URL_2}/${episodeId}/${servertype}`;
@@ -39,6 +47,7 @@ export default function IframePlayer({
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeSrc, setIframeSrc] = useState("");
   const [streamError, setStreamError] = useState(null);
+  const hasTriggeredNextRef = useRef(false);
   const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(
     episodes?.findIndex(
       (episode) => episode.id.match(/ep=(\d+)/)?.[1] === episodeId
@@ -96,6 +105,7 @@ export default function IframePlayer({
   }, [episodeId, servertype, serverName, animeInfo]);
 
   useEffect(() => {
+    hasTriggeredNextRef.current = false;
     if (episodes?.length > 0) {
       const newIndex = episodes.findIndex(
         (episode) => episode.id.match(/ep=(\d+)/)?.[1] === episodeId
@@ -106,13 +116,17 @@ export default function IframePlayer({
 
   useEffect(() => {
     const handleMessage = (event) => {
-      const { currentTime, duration } = event.data;
-      if (typeof currentTime === "number" && typeof duration === "number") {
+      const data = event?.data;
+      if (!data || typeof data !== "object") return;
+      const { currentTime, duration } = data;
+      if (typeof currentTime === "number" && typeof duration === "number" && duration > 30) {
         if (
-          currentTime >= duration &&
+          !hasTriggeredNextRef.current &&
+          currentTime >= duration - 1 &&
           currentEpisodeIndex < episodes?.length - 1 &&
           autoNext
         ) {
+          hasTriggeredNextRef.current = true;
           playNext(episodes[currentEpisodeIndex + 1].id.match(/ep=(\d+)/)?.[1]);
         }
       }

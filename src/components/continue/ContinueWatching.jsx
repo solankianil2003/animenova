@@ -36,6 +36,15 @@ const ContinueWatching = () => {
     });
   };
 
+  const clearAllWatchList = () => {
+    setWatchList([]);
+    try {
+      localStorage.removeItem("continueWatching");
+    } catch {
+      // ignore
+    }
+  };
+
   if (user?.settings?.showContinueOnHome === false) return null;
   if (memoizedWatchList.length === 0) return null;
 
@@ -49,7 +58,14 @@ const ContinueWatching = () => {
           </h1>
         </div>
 
-        <div className="flex gap-x-2 pr-2 max-[350px]:hidden">
+        <div className="flex items-center gap-x-2 pr-2 max-[350px]:hidden">
+          <button
+            type="button"
+            onClick={clearAllWatchList}
+            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-gray-300 hover:text-rose-300 transition"
+          >
+            Clear All
+          </button>
           <button className="btn-prev bg-gray-700 text-white p-3 rounded-full hover:bg-gray-500 transition max-[768px]:p-2">
             <FaChevronLeft className="text-xs" />
           </button>

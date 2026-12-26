@@ -708,28 +708,6 @@ export default function Profile() {
             </div>
           ))}
 
-          <div className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 items-start max-[700px]:grid-cols-1 max-[700px]:gap-1.5">
-            <label className="text-xs text-gray-300 font-medium">
-              Auto skip intro, outro
-            </label>
-            <div>
-              <input
-                type="checkbox"
-                checked={Boolean(settings.autoSkipIntroOutro)}
-                onChange={(e) =>
-                  setSettings((s) => ({
-                    ...s,
-                    autoSkipIntroOutro: e.target.checked,
-                  }))
-                }
-                className="w-4 h-4 accent-[#ffe0a6] cursor-pointer"
-              />
-              <p className="text-[11px] text-gray-500 mt-1">
-                Automatically skip opening and ending sequences when available.
-              </p>
-            </div>
-          </div>
-
           <div className="grid grid-cols-[240px,minmax(0,1fr)] gap-4 pt-2 max-[700px]:grid-cols-1">
             <div />
             <div>

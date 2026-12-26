@@ -97,11 +97,6 @@ export default function WatchControls({
           isActive={autoNext}
           onClick={() => setAutoNext((prev) => !prev)}
         />
-        <TogglePill
-          label="Auto Skip"
-          isActive={autoSkipIntro}
-          onClick={() => setAutoSkipIntro((prev) => !prev)}
-        />
         {setLightsOff && (
           <button
             type="button"

@@ -13,6 +13,7 @@ import Error from "@/src/components/error/Error.jsx";
 import { useHomeInfo } from "@/src/context/HomeInfoContext.jsx";
 import Schedule from "@/src/components/schedule/Schedule";
 import ContinueWatching from "@/src/components/continue/ContinueWatching";
+import BecauseYouWatched from "@/src/components/continue/BecauseYouWatched";
 import ResumePill from "@/src/components/continue/ResumePill";
 import ShareBar from "@/src/components/sharebar/ShareBar";
 import { NativeBannerAd } from "@/src/components/ads/AdsterraAds";
@@ -74,6 +75,7 @@ function Home() {
           ))}
         </div>
         <ContinueWatching />
+        <BecauseYouWatched />
         <Trending trending={homeInfo.trending} />
         <div className="mt-10 flex gap-6 max-[1200px]:px-4 max-[1200px]:grid max-[1200px]:grid-cols-2 max-[1200px]:mt-12 max-[1200px]:gap-y-10 max-[680px]:grid-cols-1">
           <Cart

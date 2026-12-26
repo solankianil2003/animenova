@@ -1,4 +1,5 @@
 import axios from "axios";
+import { decodeHtmlEntities } from "./text.utils";
 
 export const ANIKOTO_BASE =
   import.meta.env.VITE_ANIKOTO_API_URL || "/anikoto-api";
@@ -64,15 +65,15 @@ export function mapAnikotoCardItem(
     id: buildSlugId(item),
     data_id: String(item.id),
     number: index + 1,
-    title: item.title || item.alternative || "Unknown",
-    japanese_title: item.native || item.title || "",
+    title: decodeHtmlEntities(item.title || item.alternative || "Unknown"),
+    japanese_title: decodeHtmlEntities(item.native || item.title || ""),
     poster:
       (useBannerPoster && item.background_image) ||
       item.poster ||
       item.background_image ||
       "",
     background_image: item.background_image || item.poster || "",
-    description: item.description || "",
+    description: decodeHtmlEntities(item.description || ""),
     duration: metaBadge,
     adultContent: item.rating === "Rx" || item.rating === "R+",
     tvInfo: {
@@ -104,8 +105,8 @@ export function mapScrapedAnikotoItem(item, index = 0) {
     id: buildSlugId(item),
     data_id: String(item.id),
     number: index + 1,
-    title: item.title || "Unknown",
-    japanese_title: item.japanese_title || item.title || "",
+    title: decodeHtmlEntities(item.title || "Unknown"),
+    japanese_title: decodeHtmlEntities(item.japanese_title || item.title || ""),
     poster: item.poster || "",
     background_image: item.poster || "",
     description: item.genres?.length ? `Genres: ${item.genres.join(", ")}` : "",

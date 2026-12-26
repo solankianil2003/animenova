@@ -11,6 +11,24 @@ import {
 } from "@/src/utils/reminders.utils";
 import { updatePageSeo } from "@/src/utils/seo.utils";
 
+function formatRelativeAirBadge(airingTimestamp, nowMs) {
+  if (!airingTimestamp) return null;
+  const diff = airingTimestamp * 1000 - nowMs;
+  if (Math.abs(diff) <= 15 * 60 * 1000) {
+    return { text: "NOW", tone: "now" };
+  }
+  if (diff > 0) {
+    const totalMin = Math.floor(diff / 60000);
+    const hrs = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    const days = Math.floor(hrs / 24);
+    if (days > 0) return { text: `in ${days}d ${hrs % 24}h`, tone: "soon" };
+    if (hrs > 0) return { text: `in ${hrs}h ${mins}m`, tone: "soon" };
+    return { text: `in ${Math.max(1, mins)}m`, tone: "soon" };
+  }
+  return { text: "Aired", tone: "aired" };
+}
+
 function buildWeekDays() {
   const days = [];
   const base = new Date();
@@ -337,7 +355,27 @@ export default function SchedulePage() {
                         >
                           {item.title}
                         </Link>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          {(() => {
+                            const badge = formatRelativeAirBadge(
+                              item.airingTimestamp,
+                              now.getTime()
+                            );
+                            if (!badge) return null;
+                            return (
+                              <span
+                                className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                                  badge.tone === "now"
+                                    ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-300 animate-pulse"
+                                    : badge.tone === "soon"
+                                    ? "bg-[#ffdd95]/15 border-[#ffdd95]/35 text-[#ffdd95]"
+                                    : "bg-white/5 border-white/10 text-gray-400"
+                                }`}
+                              >
+                                {badge.text}
+                              </span>
+                            );
+                          })()}
                           <button
                             type="button"
                             onClick={() => {

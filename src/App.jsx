@@ -1,35 +1,38 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { HomeInfoProvider } from "./context/HomeInfoContext";
 import { AuthProvider } from "./context/AuthContext";
 import AuthModal from "./components/auth/AuthModal";
-import Home from "./pages/Home/Home";
-import AnimeInfo from "./pages/animeInfo/AnimeInfo";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
-import Error from "./components/error/Error";
-import Category from "./pages/category/Category";
-import AtoZ from "./pages/a2z/AtoZ";
+import Loader from "./components/Loader/Loader";
 import { azRoute, categoryRoutes } from "./utils/category.utils";
 import "./App.css";
-import Search from "./pages/search/Search";
-import Watch from "./pages/watch/Watch";
-import Watch2Gether from "./pages/watch2gether/Watch2Gether";
-import Watch2GetherRoom from "./pages/watch2gether/Watch2GetherRoom";
-import Watchlist from "./pages/watchlist/Watchlist";
-import Filter from "./pages/filter/Filter";
-import SchedulePage from "./pages/schedule/SchedulePage";
-import Profile from "./pages/profile/Profile";
-import TvCast from "./pages/tv/TvCast";
-import TvGuide from "./pages/tv/TvGuide";
-import MoodFinder from "./pages/mood/MoodFinder";
-import Producer from "./components/producer/Producer";
 import SplashScreen from "./components/splashscreen/SplashScreen";
 import { GlobalAdScripts } from "./components/ads/AdsterraAds";
 import { trackDailyVisit } from "./utils/analyticsTracker";
 import FeedbackWidget from "./components/feedback/FeedbackWidget";
 import MobileInstallBanner from "./components/pwa/MobileInstallBanner";
+
+const Home = lazy(() => import("./pages/Home/Home"));
+const AnimeInfo = lazy(() => import("./pages/animeInfo/AnimeInfo"));
+const Error = lazy(() => import("./components/error/Error"));
+const Category = lazy(() => import("./pages/category/Category"));
+const AtoZ = lazy(() => import("./pages/a2z/AtoZ"));
+const Search = lazy(() => import("./pages/search/Search"));
+const Watch = lazy(() => import("./pages/watch/Watch"));
+const Watch2Gether = lazy(() => import("./pages/watch2gether/Watch2Gether"));
+const Watch2GetherRoom = lazy(() =>
+  import("./pages/watch2gether/Watch2GetherRoom")
+);
+const Watchlist = lazy(() => import("./pages/watchlist/Watchlist"));
+const Filter = lazy(() => import("./pages/filter/Filter"));
+const SchedulePage = lazy(() => import("./pages/schedule/SchedulePage"));
+const Profile = lazy(() => import("./pages/profile/Profile"));
+const TvCast = lazy(() => import("./pages/tv/TvCast"));
+const TvGuide = lazy(() => import("./pages/tv/TvGuide"));
+const MoodFinder = lazy(() => import("./pages/mood/MoodFinder"));
+const Producer = lazy(() => import("./components/producer/Producer"));
 
 function App() {
   const location = useLocation();
@@ -63,6 +66,7 @@ function App() {
           <main className="content">
             {!hideChrome && <Navbar />}
             <AuthModal />
+          <Suspense fallback={<Loader type="categoryCard" />}>
           <Routes>
             <Route path="/" element={<SplashScreen />} />
             <Route path="/home" element={<Home />} />
@@ -111,6 +115,7 @@ function App() {
             {/* Catch-all route for 404 */}
             <Route path="*" element={<Error error="404" />} />
           </Routes>
+          </Suspense>
           {!hideChrome && <Footer />}
           {!hideChrome && <MobileInstallBanner />}
           {!hideChrome && <FeedbackWidget />}

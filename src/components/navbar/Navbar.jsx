@@ -22,6 +22,7 @@ import { useLanguage } from "@/src/context/LanguageContext";
 import { useAuth } from "@/src/context/AuthContext";
 import { useHomeInfo } from "@/src/context/HomeInfoContext";
 import { getWatchlist } from "@/src/utils/watchlist.utils";
+import { getWatchStreak } from "@/src/utils/streak.utils";
 import {
   getEpisodeReminders,
   toggleEpisodeReminder,
@@ -58,6 +59,14 @@ function Navbar() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [reminders, setReminders] = useState(() => getEpisodeReminders());
   const [alertsSeen, setAlertsSeen] = useState(false);
+  const [streak, setStreak] = useState(() => getWatchStreak());
+
+  useEffect(() => {
+    const syncStreak = () => setStreak(getWatchStreak());
+    window.addEventListener("animenova:streak-updated", syncStreak);
+    return () =>
+      window.removeEventListener("animenova:streak-updated", syncStreak);
+  }, []);
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
 
@@ -253,6 +262,19 @@ function Navbar() {
             >
               <FaTelegramPlane className="text-sm" />
             </a>
+
+            {streak.days > 0 && (
+              <Link
+                to={user ? "/profile" : "/watchlist"}
+                title={`Watch Streak: ${streak.days} day(s) • Rank: ${streak.rank} (${streak.episodes} eps)`}
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ffdd95]/15 border border-[#ffdd95]/30 text-[11px] font-bold text-[#ffdd95] hover:bg-[#ffdd95]/25 transition"
+              >
+                <span>🔥 {streak.days}d</span>
+                <span className="hidden xl:inline text-white/75 font-semibold">
+                  • {streak.rank}
+                </span>
+              </Link>
+            )}
 
             {/* Notification Bell (Visible to all users: public drops + personal alerts when signed in) */}
             <div className="relative ml-1" ref={notifRef}>

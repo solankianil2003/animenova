@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCheck,
   faClosedCaptioning,
+  faDownload,
   faEye,
   faEyeSlash,
   faFilter,
@@ -11,6 +12,7 @@ import {
   faMicrophone,
   faTimes,
   faTrash,
+  faUpload,
 } from "@fortawesome/free-solid-svg-icons";
 import { WATCHLIST_STATUSES } from "@/src/utils/watchlist.utils";
 import { useAuth } from "@/src/context/AuthContext";
@@ -32,6 +34,96 @@ export default function Watchlist() {
     sort: "default",
   });
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [backupMsg, setBackupMsg] = useState("");
+  const fileInputRef = useRef(null);
+
+  const handleExportBackup = () => {
+    try {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        watchlist:
+          watchlist?.length > 0
+            ? watchlist
+            : JSON.parse(localStorage.getItem("animenova_watchlist") || "[]"),
+        continueWatching: JSON.parse(
+          localStorage.getItem("continueWatching") || "[]"
+        ),
+        watchedEpisodes: JSON.parse(
+          localStorage.getItem("animenova_watched_episodes_v1") || "{}"
+        ),
+        streak: JSON.parse(
+          localStorage.getItem("animenova_watch_streak_v1") || "null"
+        ),
+        reminders: JSON.parse(
+          localStorage.getItem("animenova_episode_reminders_v1") || "[]"
+        ),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `animenova-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setBackupMsg("Backup downloaded!");
+      setTimeout(() => setBackupMsg(""), 3500);
+    } catch {
+      setBackupMsg("Could not export backup.");
+    }
+  };
+
+  const handleImportBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (Array.isArray(data.watchlist)) {
+        localStorage.setItem(
+          "animenova_watchlist",
+          JSON.stringify(data.watchlist)
+        );
+        for (const item of data.watchlist) {
+          if (item?.id) {
+            await updateWatchlist(item, item.listStatus || "watching");
+          }
+        }
+      }
+      if (Array.isArray(data.continueWatching)) {
+        localStorage.setItem(
+          "continueWatching",
+          JSON.stringify(data.continueWatching)
+        );
+      }
+      if (data.watchedEpisodes && typeof data.watchedEpisodes === "object") {
+        localStorage.setItem(
+          "animenova_watched_episodes_v1",
+          JSON.stringify(data.watchedEpisodes)
+        );
+      }
+      if (data.streak && typeof data.streak === "object") {
+        localStorage.setItem(
+          "animenova_watch_streak_v1",
+          JSON.stringify(data.streak)
+        );
+        window.dispatchEvent(new Event("animenova:streak-updated"));
+      }
+      if (Array.isArray(data.reminders)) {
+        localStorage.setItem(
+          "animenova_episode_reminders_v1",
+          JSON.stringify(data.reminders)
+        );
+        window.dispatchEvent(new Event("animenova:reminders-changed"));
+      }
+      setBackupMsg("Backup restored! Refreshing...");
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      setBackupMsg("Invalid backup file.");
+    }
+  };
 
   const filtered = useMemo(() => {
     let list =
@@ -108,33 +200,67 @@ export default function Watchlist() {
         </p>
       </div>
 
-      {/* Status Tabs (text links) */}
-      <div className="flex flex-wrap items-center gap-4 mb-4 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => setActiveTab("all")}
-          className={`transition ${
-            activeTab === "all"
-              ? "text-white font-bold"
-              : "text-gray-400 hover:text-white"
-          }`}
-        >
-          All
-        </button>
-        {WATCHLIST_STATUSES.map((st) => (
+      {/* Status Tabs + Backup Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
-            key={st.key}
-            onClick={() => setActiveTab(st.key)}
+            onClick={() => setActiveTab("all")}
             className={`transition ${
-              activeTab === st.key
+              activeTab === "all"
                 ? "text-white font-bold"
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            {st.label}
+            All
           </button>
-        ))}
+          {WATCHLIST_STATUSES.map((st) => (
+            <button
+              type="button"
+              key={st.key}
+              onClick={() => setActiveTab(st.key)}
+              className={`transition ${
+                activeTab === st.key
+                  ? "text-white font-bold"
+                  : "text-gray-400 hover:text-white"
+              }`}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          {backupMsg && (
+            <span className="text-[11px] text-emerald-300 font-medium">
+              {backupMsg}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-200 flex items-center gap-1.5 transition"
+            title="Download Watchlist & Progress Backup"
+          >
+            <FontAwesomeIcon icon={faDownload} className="text-[#ffe0a6]" />
+            <span>Export</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-200 flex items-center gap-1.5 transition"
+            title="Restore Watchlist Backup (.json)"
+          >
+            <FontAwesomeIcon icon={faUpload} className="text-[#ffbade]" />
+            <span>Import</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportBackup}
+            className="hidden"
+          />
+        </div>
       </div>
 
       {/* 6-Column 2-Row Filter Grid (exact anikoto.cz/member/watch-list) */}

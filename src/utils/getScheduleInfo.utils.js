@@ -4,6 +4,7 @@ import {
   fetchAnikotoSearchPool,
   fetchAnikotoSeries,
 } from "./anikotoSeries.utils";
+import { decodeHtmlEntities } from "./text.utils";
 
 function formatLocalDate(timestampSec) {
   const d = new Date(timestampSec * 1000);
@@ -67,18 +68,37 @@ export default async function getSchedInfo(date, { enrich = false } = {}) {
 
       return ajaxItems.map((item) => {
         const meta = poolById.get(String(item.id));
-        const { time12, ampm } = to12HourParts(item.time);
+        const fallbackTime = to12HourParts(item.time);
         return {
           id: buildSlugId(item),
-          title: item.title || "Unknown",
-          poster: meta?.poster || meta?.background_image || "",
-          description: meta?.description || "",
-          genres: meta?.terms_by_type?.genre || [],
-          hasSub: meta ? Number(meta.is_sub) > 0 : true,
-          hasDub: meta ? Number(meta.is_dub) > 0 : false,
+          title: decodeHtmlEntities(item.title || "Unknown"),
+          japanese_title: decodeHtmlEntities(
+            item.japanese_title || item.title || "Unknown"
+          ),
+          poster: item.poster || meta?.poster || meta?.background_image || "",
+          description: decodeHtmlEntities(
+            item.description || meta?.description || ""
+          ),
+          genres:
+            Array.isArray(item.genres) && item.genres.length > 0
+              ? item.genres
+              : meta?.terms_by_type?.genre || [],
+          hasSub:
+            typeof item.hasSub === "boolean"
+              ? item.hasSub
+              : meta
+              ? Number(meta.is_sub) > 0
+              : true,
+          hasDub:
+            typeof item.hasDub === "boolean"
+              ? item.hasDub
+              : meta
+              ? Number(meta.is_dub) > 0
+              : false,
           time: item.time || "N/A",
-          time12,
-          ampm,
+          time12: item.time12 || fallbackTime.time12,
+          ampm: item.ampm || fallbackTime.ampm,
+          airingTimestamp: item.airingTimestamp || 0,
           episode_no: item.episode_no || 1,
         };
       });

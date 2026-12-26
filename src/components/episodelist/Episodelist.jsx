@@ -146,7 +146,7 @@ function Episodelist({
       {/* Sticky Header */}
       <div className="sticky top-0 z-10 flex flex-col gap-2.5 px-3.5 py-3 bg-[#181826] border-b border-white/10">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-bold tracking-wide text-white flex items-center gap-2">
+          <h2 className="text-[13px] font-bold tracking-wide text-white flex items-center gap-1.5 whitespace-nowrap">
             <span>List of episodes</span>
             {episodes?.length > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-semibold text-[#ffe0a6]">
@@ -154,27 +154,12 @@ function Episodelist({
               </span>
             )}
           </h2>
-          <div className="flex items-center gap-1.5">
-            {hasFillers && (
-              <button
-                type="button"
-                onClick={() => setHideFillers((prev) => !prev)}
-                className={`px-2 py-1 rounded text-[10.5px] font-bold border transition ${
-                  hideFillers
-                    ? "bg-[#ffe0a6] text-black border-[#ffe0a6]"
-                    : "bg-white/5 text-gray-300 border-white/10 hover:bg-white/10"
-                }`}
-                title="Hide filler episodes"
-              >
-                {hideFillers ? "Fillers Hidden" : "Hide Fillers"}
-              </button>
-            )}
-            {totalEpisodes > 100 && (
-            <div className="relative" ref={dropDownRef}>
+          {totalEpisodes > 100 && (
+            <div className="relative shrink-0" ref={dropDownRef}>
               <button
                 type="button"
                 onClick={() => setShowDropDown((prev) => !prev)}
-                className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-gray-200 transition"
+                className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-gray-200 whitespace-nowrap transition"
               >
                 <FontAwesomeIcon icon={faList} className="text-[#ffe0a6]" />
                 <span>
@@ -203,33 +188,48 @@ function Episodelist({
               )}
             </div>
           )}
-          </div>
         </div>
 
-        {/* Always-available Find num search bar */}
-        <div className="flex items-center gap-2 bg-[#0e0e16] border border-white/10 focus-within:border-[#ffe0a6]/60 rounded-lg px-2.5 py-1.5 transition">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
-            className="text-[11px] text-gray-400"
-          />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={handleSearchChange}
-            placeholder="Find ep number..."
-            className="w-full bg-transparent focus:outline-none text-[12px] text-white placeholder:text-gray-500"
-          />
-          {searchInput && (
+        {/* Search + Hide Fillers row */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0 flex items-center gap-2 bg-[#0e0e16] border border-white/10 focus-within:border-[#ffe0a6]/60 rounded-lg px-2.5 py-1.5 transition">
+            <FontAwesomeIcon
+              icon={faMagnifyingGlass}
+              className="text-[11px] text-gray-400 shrink-0"
+            />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={handleSearchChange}
+              placeholder="Find ep number..."
+              className="w-full min-w-0 bg-transparent focus:outline-none text-[12px] text-white placeholder:text-gray-500"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  setSearchedEpisode(null);
+                }}
+                className="text-gray-400 hover:text-white text-xs font-bold px-1 shrink-0"
+                aria-label="Clear episode search"
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {hasFillers && (
             <button
               type="button"
-              onClick={() => {
-                setSearchInput("");
-                setSearchedEpisode(null);
-              }}
-              className="text-gray-400 hover:text-white text-xs font-bold px-1"
-              aria-label="Clear episode search"
+              onClick={() => setHideFillers((prev) => !prev)}
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                hideFillers
+                  ? "bg-[#ffe0a6] text-black border-[#ffe0a6]"
+                  : "bg-amber-500/10 text-amber-300 border-amber-400/30 hover:bg-amber-500/20"
+              }`}
+              title="Hide filler episodes"
             >
-              ×
+              {hideFillers ? "Fillers Hidden" : "Hide Fillers"}
             </button>
           )}
         </div>
@@ -278,6 +278,11 @@ function Episodelist({
                     }}
                   >
                     {epLabel}
+                    {item?.filler && !isActive && (
+                      <span className="absolute bottom-0.5 left-1 text-[8px] font-bold text-amber-300">
+                        F
+                      </span>
+                    )}
                     {isWatched && !isActive && (
                       <span className="absolute top-0.5 right-1 text-[8px] text-emerald-400">
                         ✓
@@ -311,6 +316,8 @@ function Episodelist({
                   className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 transition group ${
                     isActive
                       ? "bg-[#ffe0a6]/15 border-l-2 border-[#ffe0a6] text-[#ffe0a6]"
+                      : item?.filler
+                      ? "bg-amber-500/[0.06] border-l-2 border-amber-400/70 text-amber-100 hover:bg-amber-500/15"
                       : index % 2 === 0
                       ? "bg-[#14141f] text-gray-300 hover:bg-white/5 hover:text-white"
                       : "bg-[#181825] text-gray-300 hover:bg-white/5 hover:text-white"

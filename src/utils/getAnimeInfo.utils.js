@@ -1,9 +1,76 @@
+import axios from "axios";
 import {
   buildSlugId,
   fetchAnikotoCatalog,
+  fetchAnikotoSearchPool,
   fetchAnikotoSeries,
   mapAnikotoCardItem,
 } from "./anikotoSeries.utils";
+import { decodeHtmlEntities } from "./text.utils";
+
+function extractFranchiseBase(title = "") {
+  const clean = decodeHtmlEntities(title)
+    .replace(/\b(season|part|cour)\s*\d+\b/gi, "")
+    .replace(/\b\d+(st|nd|rd|th)\s*season\b/gi, "")
+    .split(":")[0]
+    .trim();
+  return clean.length >= 5 ? clean.toLowerCase() : "";
+}
+
+async function buildFranchiseSeasons(anime, catalog = []) {
+  const base = extractFranchiseBase(anime?.title || "");
+  if (!base) return [];
+
+  let sourceList = Array.isArray(catalog) ? catalog : [];
+  const matchesBase = (item) => {
+    const candidate = decodeHtmlEntities(item?.title || "").toLowerCase();
+    return (
+      candidate === base ||
+      candidate.startsWith(`${base} `) ||
+      candidate.startsWith(`${base}:`)
+    );
+  };
+
+  let related = sourceList.filter(matchesBase);
+  if (related.length <= 1) {
+    try {
+      const res = await axios.get(
+        `/anikoto-web/filter?keyword=${encodeURIComponent(base)}&page=1`
+      );
+      const scraped = res?.data?.data || [];
+      if (scraped.length > 0) {
+        related = scraped.filter(matchesBase);
+      }
+    } catch {
+      // keep catalog fallback
+    }
+  }
+
+  if (related.length <= 1) return [];
+
+  const seenIds = new Set();
+  const deduped = related.filter((item) => {
+    const idKey = String(item?.id || "");
+    if (!idKey || seenIds.has(idKey)) return false;
+    seenIds.add(idKey);
+    return true;
+  });
+
+  if (deduped.length <= 1) return [];
+
+  deduped.sort((a, b) => {
+    const ya = Number(a?.year) || 9999;
+    const yb = Number(b?.year) || 9999;
+    if (ya !== yb) return ya - yb;
+    return Number(a?.id || 0) - Number(b?.id || 0);
+  });
+
+  return deduped.slice(0, 8).map((item) => ({
+    id: buildSlugId(item),
+    season: decodeHtmlEntities(item.title || item.alternative || "Season"),
+    season_poster: item.poster || item.background_image || "",
+  }));
+}
 
 function buildRecommendations(anime, catalog) {
   if (!Array.isArray(catalog) || catalog.length === 0) {
@@ -64,9 +131,10 @@ export default async function fetchAnimeInfo(id, random = false) {
       targetId = catalog[Math.floor(Math.random() * catalog.length)].id;
     }
 
-    const [seriesData, catalog] = await Promise.all([
+    const [seriesData, catalog, searchPool] = await Promise.all([
       fetchAnikotoSeries(targetId),
       catalogPromise,
+      fetchAnikotoSearchPool().catch(() => []),
     ]);
 
     const anime = seriesData?.anime;
@@ -80,6 +148,11 @@ export default async function fetchAnimeInfo(id, random = false) {
         ? anime.duration.trim()
         : "";
     const { recommended, related } = buildRecommendations(anime, catalog);
+
+    const seasons = await buildFranchiseSeasons(
+      anime,
+      searchPool?.length ? searchPool : catalog
+    );
 
     return {
       data: {
@@ -120,7 +193,7 @@ export default async function fetchAnimeInfo(id, random = false) {
           },
         },
       },
-      seasons: [],
+      seasons,
     };
   } catch (error) {
     console.error("Error fetching anime info:", error);

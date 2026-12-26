@@ -59,6 +59,7 @@ import {
   getWatchedEpisodes,
   markEpisodeWatched,
 } from "@/src/utils/watchedEpisodes.utils";
+import { recordEpisodeWatch } from "@/src/utils/streak.utils";
 import { updatePageSeo } from "@/src/utils/seo.utils";
 
 export default function Watch() {
@@ -84,6 +85,8 @@ export default function Watch() {
   const [reminded, setReminded] = useState(false);
   const [watchedIds, setWatchedIds] = useState(new Set());
   const [serverNotice, setServerNotice] = useState("");
+  const [pendingNextEp, setPendingNextEp] = useState(null);
+  const [nextCountdown, setNextCountdown] = useState(5);
 
   const {
     buffering,
@@ -122,6 +125,37 @@ export default function Watch() {
     autoNext,
     setAutoNext,
   } = useWatchControl();
+
+  const scheduleAutoNext = (nextId) => {
+    if (!nextId) return;
+    const matchEp = episodes?.find(
+      (ep) => ep.id.match(/ep=(\d+)/)?.[1] === nextId
+    );
+    setPendingNextEp({
+      id: nextId,
+      number: matchEp?.episode_no || (Number(activeEpisodeNum) || 0) + 1,
+    });
+    setNextCountdown(5);
+  };
+
+  useEffect(() => {
+    if (!pendingNextEp) return undefined;
+    if (nextCountdown <= 0) {
+      const targetId = pendingNextEp.id;
+      setPendingNextEp(null);
+      setEpisodeId(targetId);
+      return undefined;
+    }
+    const timer = setTimeout(() => setNextCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [pendingNextEp, nextCountdown]);
+
+  useEffect(() => {
+    setPendingNextEp(null);
+    if (episodeId) {
+      recordEpisodeWatch();
+    }
+  }, [episodeId]);
 
   useEffect(() => {
     if (!episodes || episodes.length === 0) return;
@@ -545,8 +579,10 @@ export default function Watch() {
                         animeInfo={animeInfo}
                         episodeNum={activeEpisodeNum}
                         episodes={episodes}
-                        playNext={(id) => setEpisodeId(id)}
+                        playNext={scheduleAutoNext}
+                        autoPlay={autoPlay}
                         autoNext={autoNext}
+                        autoSkipIntro={autoSkipIntro}
                         onFallbackServer={(failedName) => {
                           const hd1 =
                             servers?.find(
@@ -583,7 +619,7 @@ export default function Watch() {
                         autoNext={autoNext}
                         episodeId={episodeId}
                         episodes={episodes}
-                        playNext={(id) => setEpisodeId(id)}
+                        playNext={scheduleAutoNext}
                         animeInfo={animeInfo}
                         episodeNum={activeEpisodeNum}
                         streamInfo={streamInfo}
@@ -601,6 +637,40 @@ export default function Watch() {
                         ? "Probably this server is down, try other servers or reload."
                         : "Probably streaming server is down. Either reload or try again later."}
                     </p>
+                  )}
+
+                  {pendingNextEp && (
+                    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0b0c14]/90 backdrop-blur-sm px-4 text-center">
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-[#ffbade]">
+                        Up Next
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
+                        Episode {pendingNextEp.number} starting in{" "}
+                        <span className="text-[#ffdd95] tabular-nums">
+                          {nextCountdown}s
+                        </span>
+                      </h3>
+                      <div className="flex items-center gap-3 mt-4">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextId = pendingNextEp.id;
+                            setPendingNextEp(null);
+                            setEpisodeId(nextId);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#ffdd95] to-[#ffbade] text-[#0b0c14] text-xs font-bold"
+                        >
+                          Play Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingNextEp(null)}
+                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -785,40 +855,69 @@ export default function Watch() {
                 </div>
               )}
 
-              {/* More Seasons */}
+              {/* Watch Order & Seasons */}
               {seasons?.length > 0 && (
                 <div className="flex flex-col gap-y-3 bg-[#14141f] border border-white/10 rounded-xl p-4">
-                  <h2 className="text-[15px] font-bold text-white">
-                    More Seasons
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[15px] font-bold text-white">
+                      Watch Order &amp; Seasons
+                    </h2>
+                    <span className="text-[11px] text-gray-400">
+                      {seasons.length} Parts
+                    </span>
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {seasons.map((season, index) => (
-                      <Link
-                        to={`/detail/${season.id}`}
-                        key={index}
-                        className={`relative h-[62px] rounded-lg overflow-hidden cursor-pointer group border transition ${
-                          animeId === String(season.id)
-                            ? "border-[#ffe0a6]"
-                            : "border-white/10 hover:border-[#ffe0a6]/60"
-                        }`}
-                      >
-                        <p
-                          className={`text-[12px] text-center font-bold absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full px-2 z-30 line-clamp-2 group-hover:text-[#ffe0a6] ${
-                            animeId === String(season.id)
-                              ? "text-[#ffe0a6]"
-                              : "text-white"
-                          }`}
-                        >
-                          {season.season}
-                        </p>
-                        <div className="absolute inset-0 z-10 bg-black/55" />
-                        <img
-                          src={season.season_poster || "/404.png"}
-                          alt=""
-                          className="w-full h-full object-cover blur-[2px] opacity-60 group-hover:scale-105 transition"
-                        />
-                      </Link>
-                    ))}
+                    {(() => {
+                      const currentIdx = seasons.findIndex(
+                        (s) => animeId === String(s.id)
+                      );
+                      return seasons.map((season, index) => {
+                        const isCurrent = animeId === String(season.id);
+                        const isUpNext =
+                          currentIdx >= 0 && index === currentIdx + 1;
+                        return (
+                          <Link
+                            to={`/detail/${season.id}`}
+                            key={index}
+                            className={`relative h-[66px] rounded-lg overflow-hidden cursor-pointer group border transition ${
+                              isCurrent
+                                ? "border-[#ffe0a6] ring-1 ring-[#ffe0a6]/40"
+                                : isUpNext
+                                ? "border-emerald-400/50 hover:border-emerald-300"
+                                : "border-white/10 hover:border-[#ffe0a6]/60"
+                            }`}
+                          >
+                            <span className="absolute top-1 left-1.5 z-30 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-bold text-gray-200">
+                              #{index + 1}
+                            </span>
+                            {(isCurrent || isUpNext) && (
+                              <span
+                                className={`absolute top-1 right-1.5 z-30 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                  isCurrent
+                                    ? "bg-[#ffe0a6] text-black"
+                                    : "bg-emerald-500/85 text-white"
+                                }`}
+                              >
+                                {isCurrent ? "Watching" : "Up Next"}
+                              </span>
+                            )}
+                            <p
+                              className={`text-[12px] text-center font-bold absolute bottom-1.5 left-1/2 -translate-x-1/2 w-full px-2 z-30 line-clamp-2 group-hover:text-[#ffe0a6] ${
+                                isCurrent ? "text-[#ffe0a6]" : "text-white"
+                              }`}
+                            >
+                              {season.season}
+                            </p>
+                            <div className="absolute inset-0 z-10 bg-black/60" />
+                            <img
+                              src={season.season_poster || "/404.png"}
+                              alt=""
+                              className="w-full h-full object-cover blur-[2px] opacity-60 group-hover:scale-105 transition"
+                            />
+                          </Link>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
               )}
